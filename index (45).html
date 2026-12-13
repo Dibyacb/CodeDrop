@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CodeDrop – online HTML, C and C++ compiler</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.css">
+<style>
+:root{--bg:#1c2130;--pane:#1e1f23;--bar:#2a2b30;--line:#3e4047;--text:#e4e6eb;--mut:#7d879c;--key:#c792ea;--str:#a5e075;--num:#f78c6c;--com:#6b7394;--fn:#82aaff;--type:#4ec9b0;--attr:#9cdcfe;--err:#ff7b72;--warn:#e0b000;--accent:#0a56f3}
+:root[data-theme=light]{--bg:#fff;--pane:#fff;--bar:#f3f4f6;--line:#d9dce1;--text:#1f2328;--mut:#6b7280;--key:#8a1cc4;--str:#2b7a0b;--num:#b35309;--com:#6e7781;--fn:#0550ae;--type:#0f766e;--attr:#0550ae;--err:#c72e0f;--warn:#8a6d00}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--text);font:14px system-ui,"Segoe UI",sans-serif}
+button,select,input,textarea{font:inherit;color:var(--text);background:var(--bar);border:1px solid var(--line);border-radius:4px;padding:6px 8px}
+button{display:inline-flex;gap:8px;align-items:center;justify-content:center;cursor:pointer;border-color:transparent;background:transparent}
+button:hover{background:#8882}
+:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.sp{flex:1}
+#work{flex:1;min-height:0;display:flex}
+#left{flex:1;min-width:0;display:flex;flex-direction:column}
+#right{width:34%;min-width:260px;display:flex;flex-direction:column;background:var(--pane)}
+.head{height:52px;flex:none;display:flex;align-items:center;gap:6px;padding-right:8px;background:var(--bar);border-bottom:1px solid var(--line)}
+.tabbar{display:flex;align-self:stretch;min-width:0;overflow-x:auto;scrollbar-width:none}
+.head .tab{align-self:stretch;flex:none;border-radius:0;border-right:1px solid var(--line);padding:0 20px;color:var(--mut);white-space:nowrap}
+.head .tab.on{background:var(--bg);color:var(--text);font-weight:600}
+#right .head .tab.on{background:var(--pane)}
+.tab i{font-style:normal;padding:0 2px;color:var(--mut)}
+.ico{width:34px;height:34px;padding:0;flex:none}
+#more svg{stroke-width:3.2}
+#undo:disabled,#redo:disabled{opacity:.35;cursor:default;background:transparent}
+.cd-hint{height:0;overflow:visible;margin:0;padding:0 4px;font:inherit;line-height:inherit;color:var(--mut);opacity:.55;pointer-events:none;user-select:none;white-space:pre-wrap}
+#clear{border-color:var(--line);padding:8px 16px}
+#dl{flex:none;border-color:var(--line);background:var(--bar);color:var(--text);padding:8px 10px}
+#dl svg{width:17px;height:17px}
+#dl:hover{background:#8882}
+#run,#stop{background:var(--accent);color:#fff;padding:9px 16px;font-weight:600}
+#stop{background:#c62828}
+#run svg,#stop svg{width:14px;height:14px;fill:currentColor}
+#edit{flex:1;min-height:0;position:relative}
+.CodeMirror{position:absolute;inset:0;height:auto;background:var(--bg);color:var(--text);font:15px/1.65 "JetBrains Mono","Cascadia Code",Consolas,Menlo,monospace}
+.CodeMirror-gutters{background:var(--bg);border:0}.CodeMirror-linenumber{color:var(--mut);padding:0 6px 0 10px}
+.CodeMirror-foldgutter{width:14px}.CodeMirror-foldgutter-open,.CodeMirror-foldgutter-folded{color:var(--mut)}
+.CodeMirror-foldmarker{color:var(--fn);text-shadow:none;cursor:pointer}
+.CodeMirror-cursor{border-color:var(--text)}
+.CodeMirror-selected,.CodeMirror-focused .CodeMirror-selected{background:#0a56f355}
+.CodeMirror-activeline-background{background:#8881}
+.CodeMirror-matchingbracket{outline:1px solid var(--mut)}
+.CodeMirror-dialog{background:var(--bar);color:var(--text)}
+.CodeMirror-hints{z-index:40;background:var(--bar);border-color:var(--line);font:13px/1.6 Consolas,Menlo,monospace}
+.CodeMirror-hint{color:var(--text)}li.CodeMirror-hint-active{background:var(--accent);color:#fff}
+.cm-s-default .cm-keyword,.cm-s-default .cm-atom,.cm-s-default .cm-tag{color:var(--key)}
+.cm-s-default .cm-string,.cm-s-default .cm-string-2{color:var(--str)}
+.cm-s-default .cm-number{color:var(--num)}.cm-s-default .cm-comment{color:var(--com)}
+.cm-s-default .cm-def{color:var(--fn)}
+.cm-s-default .cm-variable-3,.cm-s-default .cm-type,.cm-s-default .cm-builtin,.cm-s-default .cm-meta{color:var(--type)}
+.cm-s-default .cm-attribute,.cm-s-default .cm-property,.cm-s-default .cm-variable-2,.cm-s-default .cm-qualifier{color:var(--attr)}
+.cm-s-default .cm-variable,.cm-s-default .cm-operator{color:var(--text)}
+#split{width:6px;flex:none;position:relative;background:var(--line);cursor:col-resize;touch-action:none;z-index:5}
+#split i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:18px;height:70px;border:1px solid var(--line);border-radius:5px;background:var(--bar)}
+#split i::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:10px;height:15px;background:radial-gradient(var(--mut) 1.2px,transparent 1.6px) 0 0/5px 5px}
+#out,#stdin{flex:1;margin:0;min-height:0;overflow:auto;padding:14px 16px;font:14px/1.65 "JetBrains Mono",Consolas,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--pane);border:0;border-radius:0;resize:none}
+.err{color:var(--err)}.warn{color:var(--warn)}.ok{color:var(--type)}.go{cursor:pointer;text-decoration:underline}
+#menu{position:fixed;z-index:30;width:270px;overflow:auto;padding:6px;background:var(--bar);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px #0006}
+#menu>button{width:100%;justify-content:flex-start;gap:16px;padding:10px 12px;font-weight:600}
+#menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.field{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 12px}
+.field select,.field input{width:150px;min-width:0;background:var(--pane)}
+#auto::after{content:"";margin-left:auto;width:34px;height:18px;border-radius:9px;background:radial-gradient(circle at 9px 9px,#fff 6px,transparent 7px) #666}
+#auto[aria-checked=true]::after{background:radial-gradient(circle at 25px 9px,#fff 6px,transparent 7px) var(--accent)}
+#status{flex:none;display:flex;gap:16px;background:var(--bar);color:var(--mut);border-top:1px solid var(--line);padding:3px 12px;font-size:12px;white-space:nowrap;overflow:hidden}
+[hidden]{display:none!important}
+.dim{color:var(--mut)}
+.loader{font-family:system-ui,"Segoe UI",sans-serif;white-space:normal}
+.loadline{display:flex;align-items:center;gap:10px}
+.secs{margin-left:auto;color:var(--mut);font-variant-numeric:tabular-nums}
+.spin{width:18px;height:18px;flex:none;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite}
+.bar{height:3px;margin:12px 0 18px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent) var(--line);background-size:40% 100%;background-repeat:no-repeat;animation:slide 1.2s ease-in-out infinite}
+.skel i{display:block;height:12px;margin-bottom:12px;border-radius:4px;background:linear-gradient(90deg,#8882 25%,#8885 45%,#8882 65%);background-size:300% 100%;animation:shimmer 1.4s linear infinite}
+.skel i:nth-child(1){width:82%}.skel i:nth-child(2){width:64%}.skel i:nth-child(3){width:91%}.skel i:nth-child(4){width:48%}.skel i:nth-child(5){width:73%}
+#stop::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid #fff6;border-top-color:#fff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes slide{from{background-position:-70% 0}to{background-position:170% 0}}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){.spin,.bar,.skel i,#stop::before{animation-duration:4s}}
+#toast{position:fixed;z-index:50;left:50%;bottom:40px;transform:translateX(-50%);max-width:90vw;padding:9px 16px;border-radius:6px;background:var(--text);color:var(--bg);box-shadow:0 6px 20px #0005;text-align:center}
+.CodeMirror-dialog{padding:8px;font-family:system-ui,"Segoe UI",sans-serif}
+.CodeMirror-dialog input{width:14em;border:1px solid var(--line)}
+.CodeMirror-dialog button{border:1px solid var(--line);padding:2px 10px;margin-left:6px}
+@media(max-width:700px){
+  #work{flex-direction:column}
+  #right{width:auto!important;min-width:0;height:38%}
+  #split{width:auto;height:8px;cursor:row-resize}
+  #split i{width:60px;height:14px}
+  #split i::after{width:25px;height:10px}
+  .head{height:46px}.head .tab{padding:0 12px}
+  #clear{padding:6px 10px}#run,#stop{padding:7px 12px}
+  #dl{padding:6px 8px}#dl svg{width:16px;height:16px}
+  #undo,#redo{width:28px;height:28px}#undo svg,#redo svg{width:16px;height:16px}
+}
+</style>
+</head>
+<body>
+<main id="work">
+  <section id="left">
+    <header class="head">
+      <div id="tabs" class="tabbar"></div>
+      <button id="new" class="ico" title="New file" aria-label="New file" data-i="M12 5v14M5 12h14"></button>
+      <span class="sp"></span>
+      <button id="undo" class="ico" title="Undo (Ctrl+Z)" aria-label="Undo" data-i="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11" disabled></button>
+      <button id="redo" class="ico" title="Redo (Ctrl+Y)" aria-label="Redo" data-i="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 000 11H13" disabled></button>
+      <button id="dl" data-i="M12 4v11M7 11l5 5 5-5M5 20h14" title="Ctrl+S" aria-label="Download"></button>
+      <button id="clear" title="Clear the code">Clear</button>
+      <button id="run" title="F9 or Ctrl+Enter">Run <svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg></button>
+      <button id="stop" hidden>Stop <svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></button>
+    </header>
+    <div id="edit"></div>
+  </section>
+  <div id="split"><i></i></div>
+  <section id="right">
+    <header class="head">
+      <button id="tOut" class="tab on">Output</button>
+      <button id="tIn" class="tab" title="Program input (stdin)">Input</button>
+      <span class="sp"></span>
+      <button id="wipe" class="ico" title="Clear output" aria-label="Clear output" data-i="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3"></button>
+      <button id="share" class="ico" title="Share code" aria-label="Share code" data-i="M18 3a3 3 0 100 6 3 3 0 000-6M6 9a3 3 0 100 6 3 3 0 000-6M18 15a3 3 0 100 6 3 3 0 000-6M8.6 10.6l6.8-3.2M8.6 13.4l6.8 3.2"></button>
+      <button id="more" class="ico" title="More options" aria-label="More options" aria-expanded="false" data-i="M12 5h.01M12 12h.01M12 19h.01"></button>
+    </header>
+    <pre id="out">Press Run (F9). If your program reads input, type it in the Input tab first.</pre>
+    <textarea id="stdin" placeholder="Type all program input here, one value per line or space separated" hidden></textarea>
+  </section>
+</main>
+
+<div id="menu" hidden>
+  <button id="theme" data-i="M12 8a4 4 0 100 8 4 4 0 000-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19">Light mode</button>
+  <button id="auto" role="switch" aria-checked="true" data-i="M4 6h12M4 12h9M4 18h12M17 9l3 3-3 3">Autocomplete</button>
+  <button id="full" data-i="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5">Full screen</button>
+  <button id="restore" data-i="M4 12a8 8 0 108-8 9 9 0 00-6 3L4 9M4 4v5h5M12 8v5l3 2">Restore code</button>
+  <hr>
+  <button id="open" data-i="M3 6h6l2 2h10v11H3z">Open file</button>
+  <button id="paste" data-i="M9 4h6v3H9zM7 5H5v15h14V5h-2">Paste</button>
+  <button id="copy" data-i="M9 9h11v11H9zM5 15V4h11">Copy code</button>
+  <button id="find" data-i="M11 4a7 7 0 100 14 7 7 0 000-14M16 16l4 4">Find and replace</button>
+  <button id="logic" data-i="M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z">Insert template</button>
+  <hr>
+  <div class="field"><span>Text size</span><span><button id="minus" title="Smaller text">A−</button><button id="plus" title="Larger text">A+</button></span></div>
+  <label class="field">Language<select id="lang"></select></label>
+  <label class="field" id="ccRow" hidden>Compiler<select id="cc"></select></label>
+  <label class="field">Flags<input id="flags" placeholder="e.g. -O2"></label>
+  <label class="field">File name<input id="fname"></label>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<input type="file" id="file" accept=".c,.h,.cpp,.cc,.cxx,.hpp,.hh,.html,.htm,.txt" hidden>
+
+<div id="status"><span id="pos"></span><span id="count"></span><span class="sp"></span><span id="state">Ready</span></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<!-- xml, javascript and css modes are only here to highlight HTML files -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/comment/comment.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/searchcursor.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/search.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/xml-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/html-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/brace-fold.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/xml-fold.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/comment-fold.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let toastTimer;
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},2600)}
+document.querySelectorAll('[data-i]').forEach(b=>{const t=b.textContent.trim();b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+b.dataset.i+'"/></svg>'+(t?'<span>'+t+'</span>':'')});
+
+/* language detection patterns: C++ is always tried before C, then HTML */
+const CPP_RX=new RegExp([
+  String.raw`#include\s*<(?:iostream|vector|string|algorithm|map|set|unordered_map|unordered_set|queue|stack|deque|list|array|tuple|utility|memory|functional|numeric|cmath|cstdio|cstdlib|cstring|cstdint|climits|cctype|cassert|sstream|fstream|iomanip|bitset|regex|chrono|random|thread|mutex|atomic|optional|variant|any|string_view|span|ranges|concepts|format|filesystem|priority_queue|coroutine)>`,
+  String.raw`#include\s*<bits\/`,
+  String.raw`#include\s*<[a-z_][a-z0-9_]*>`,
+  String.raw`\bstd\s*::`,
+  String.raw`\b(?:cout|cerr|clog)\s*<<`,
+  String.raw`\bcin\s*>>`,
+  String.raw`\bendl\b`,
+  String.raw`\busing\s+namespace\b`,
+  String.raw`\btemplate\s*<`,
+  String.raw`(?:^|\n)[ \t]*namespace(?:\s+\w+)?\s*\{`,
+  String.raw`\b(?:nullptr|constexpr|consteval|constinit|noexcept)\b`,
+  String.raw`\bclass\s+[A-Za-z_]\w*\s*(?:final\s*)?[:{;]`,
+  String.raw`\b(?:public|private|protected)\s*:(?!:)`,
+  String.raw`\bvirtual\s+[\w~]`,
+  String.raw`\)\s*(?:const\s*)?(?:noexcept\s*)?(?:override|final)\b`,
+  String.raw`\b(?:explicit|friend|mutable|typename)\s+[A-Za-z_]`,
+  String.raw`\boperator\s*(?:[-+*\/%^&|~!<>=,]+|\(\)|\[\])\s*\(`,
+  String.raw`\boperator\s+[A-Za-z_][\w:]*\s*\(`,
+  String.raw`\b(?:decltype|static_assert)\s*\(`,
+  String.raw`\btry\s*\{`,
+  String.raw`\bcatch\s*\(`,
+  String.raw`\bthrow\s+[A-Za-z_(]`,
+  String.raw`\bnew\s+[A-Za-z_][\w:]*(?:<[^<>]*>)?[\s*]*[\[({;]`,
+  String.raw`\bdelete\b\s*(?:\[\s*\]\s*)?[A-Za-z_*]`,
+  String.raw`\b(?:static|dynamic|const|reinterpret)_cast\s*<`,
+  String.raw`\bauto\s*[&*]{0,2}\s*(?:\[[\w\s,]+\]|[A-Za-z_]\w*)\s*[=:{;]`,
+  String.raw`^(?![\s\S]*(?:<stdbool\.h>|#\s*define\s+(?:bool|true|false)\b|\btypedef\b[^;]*\bbool\b|\benum\b[^;]*\b(?:true|false)\b))[\s\S]*?\b(?:bool\s+[A-Za-z_]|true\b|false\b)`,
+  String.raw`[(,]\s*(?:const\s+)?(?:(?:unsigned|signed|long|short)\s+)*(?:int|long|short|char|float|double|bool|size_t|string|auto|[a-z_]\w*<[^<>()]*(?:<[^<>]*>)?[^<>()]*>)\s*&{1,2}\s*[A-Za-z_]\w*\s*[,)=]`,
+  String.raw`[(,]\s*const\s+[A-Za-z_][\w:]*(?:<[^<>()]*>)?\s*&{1,2}\s*[A-Za-z_]\w*\s*[,)=]`,
+  String.raw`\bfor\s*\(\s*(?:const\s+)?[A-Za-z_][\w:<>]*\s*[&*]{0,2}\s*(?:\[[\w\s,]+\]|\w+)\s*:(?!:)[^;)]*\)`,
+  String.raw`\b(?:push_back|emplace_back)\s*\(`,
+  String.raw`\b(?:unique_ptr|shared_ptr|make_unique|make_shared)\b`,
+  String.raw`\w::\w`
+].join('|'));
+const C_RX=new RegExp([
+  String.raw`#include\s*<[\w\/]+\.h>`,
+  String.raw`(?:^|[^.\w])(?:printf|scanf|fprintf|sprintf|snprintf|malloc|calloc|realloc)\s*\(`,
+  String.raw`\bfree\s*\(\s*\w[\w\->.\[\]]*\s*\)\s*;`,
+  String.raw`\btypedef\s+(?:struct|enum|union)\b`,
+  String.raw`\bint\s+main\s*\(`
+].join('|'));
+const HTML_RX=new RegExp(String.raw`<!doctype html|<html[\s>]|<(?:head|body|div|span|p|h[1-6]|script|style|form|input|button|table|ul|ol|li|section|header|footer|main|nav|canvas|svg)[\s>\/]`,'i');
+
+/* key: [label, editor mode, file name, compiler language, detect pattern] */
+const L={
+text:['Plain text',null,'code.txt'],
+cpp:['C++','text/x-c++src','main.cpp','C++',CPP_RX],
+c:['C','text/x-csrc','main.c','C',C_RX],
+html:['HTML','htmlmixed','index.html',null,HTML_RX]};
+const detect=t=>{t=t.slice(0,60000).replace(/"(?:\\.|[^"\\\n])*"|\/\/.*|\/\*[\s\S]*?\*\//g,' ').trim();if(!t)return 'text';if(/^<(!|[a-z])/i.test(t))return 'html';return ['cpp','c','html'].find(k=>L[k][4].test(t))||'text'};
+
+const S={C:'#include <stdio.h>\n\nint main(void) {\n    int n, sum = 0;\n    scanf("%d", &n);\n    for (int i = 1; i <= n; i++) sum += i;\n    printf("Sum = %d\\n", sum);\n    return 0;\n}\n'};
+const TEMPLATES={
+c:'#include <stdio.h>\n#include <stdlib.h>\n\nstatic void solve(void) {\n    long long n;\n    if (scanf("%lld", &n) != 1) return;\n    printf("%lld\\n", n * (n + 1) / 2);\n}\n\nint main(void) {\n    int t = 1;\n    if (scanf("%d", &t) == 1) {\n        while (t--) solve();\n    }\n    return 0;\n}\n',
+cpp:'#include <iostream>\n#include <vector>\n#include <algorithm>\n\nusing namespace std;\n\nstatic void solve() {\n    long long n;\n    if (!(cin >> n)) return;\n    cout << (n * (n + 1) / 2) << \'\\n\';\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int t = 1;\n    if (cin >> t) {\n        while (t--) solve();\n    }\n    return 0;\n}\n',
+html:'<!DOCTYPE html>\n<html lang="en">\n<head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width,initial-scale=1">\n    <title>My page</title>\n    <style>\n        body { font-family: sans-serif; }\n    </style>\n</head>\n<body>\n    <h1>Hello</h1>\n\n    <script>\n    <\/script>\n</body>\n</html>\n'
+};
+
+let docs=[],cur=0,size=15,timer,autoOn=true;
+
+/* autocomplete */
+const C_WORDS='auto break case char const continue default do double else enum extern float for goto if inline int long return short signed sizeof static struct switch typedef union unsigned void volatile while include define main NULL printf scanf fprintf sprintf snprintf fgets puts putchar getchar malloc calloc realloc free memset memcpy strlen strcpy strcmp'.split(' ');
+const WORDS={c:C_WORDS,cpp:C_WORDS.concat('bool class constexpr delete namespace new nullptr private protected public template this throw try catch typename using virtual override cin cout endl std string vector map set unordered_map pair queue stack priority_queue push_back emplace_back begin end size sort reverse find getline'.split(' '))};
+function wordHint(editor){
+  const at=editor.getCursor(),line=editor.getLine(at.line);
+  let s=at.ch;while(s&&/\w/.test(line[s-1]))s--;
+  const typed=line.slice(s,at.ch),kw=WORDS[tab().lang]||[];
+  const all=new Set([...kw,...(editor.getValue().match(/\b[A-Za-z_]\w{2,}/g)||[])]);
+  const found=kw.includes(typed)?[]:[...all].filter(w=>w!==typed&&w.startsWith(typed)).sort().slice(0,30);
+  return {list:found,from:CodeMirror.Pos(at.line,s),to:at};
+}
+const suggest=editor=>editor.showHint({hint:tab().lang==='html'?CodeMirror.hint.html:wordHint,completeSingle:false});
+
+const cm=CodeMirror($('edit'),{
+  lineNumbers:true,
+  lineWrapping:true,
+  foldGutter:true,
+  gutters:['CodeMirror-linenumbers','CodeMirror-foldgutter'],
+  indentUnit:4,
+  tabSize:4,
+  autoCloseBrackets:true,
+  matchBrackets:true,
+  styleActiveLine:true,
+  extraKeys:{
+    'Ctrl-Enter':()=>run(),
+    'Cmd-Enter':()=>run(),
+    F9:()=>run(),
+    'Ctrl-Space':c=>suggest(c),
+    'Ctrl-/':'toggleComment',
+    'Cmd-/':'toggleComment',
+    Tab:c=>c.somethingSelected()?c.indentSelection('add'):c.replaceSelection(' '.repeat(4-c.getCursor().ch%4)),
+    'Shift-Tab':'indentLess'
+  }
+});
+CodeMirror.commands.save=()=>download();
+cm.on('inputRead',(editor,change)=>{
+  if(!autoOn||editor.state.completionActive||change.origin!=='+input')return;
+  const k=tab().lang,at=editor.getCursor(),before=editor.getLine(at.line).slice(0,at.ch);
+  if(k==='html'){if(/<\/?[\w-]*$|<\w[^<>]*\s[a-z-]+$/i.test(before))suggest(editor)}
+  else if(WORDS[k]&&/(^|\W)[A-Za-z_]\w+$/.test(before)&&!/string|comment/.test(editor.getTokenTypeAt(at)||''))suggest(editor);
+});
+
+const tab=()=>docs[cur];
+const mk=(code='',name='')=>({doc:CodeMirror.Doc(code),name,forced:'',lang:'text',stdin:'',backup:''});
+const ALIAS={h:'c',hpp:'cpp',hh:'cpp',cc:'cpp',cxx:'cpp',htm:'html'};
+const extLang=n=>{const x=n.includes('.')?n.trim().split('.').pop().toLowerCase():'';return ALIAS[x]||{c:'c',cpp:'cpp',html:'html'}[x]||''};
+const langOf=d=>d.forced||extLang(d.name)||detect(d.doc.getValue());
+
+function save(){if(!tab())return;tab().stdin=$('stdin').value;try{localStorage.setItem('cd-tabs',JSON.stringify(docs.map(d=>({code:d.doc.getValue(),name:d.name,forced:d.forced,stdin:d.stdin,backup:d.backup}))));localStorage.setItem('cd-cur',cur)}catch(e){}}
+function draw(){$('tabs').replaceChildren(...docs.map((d,i)=>{const b=document.createElement('button'),x=document.createElement('i');b.className=i===cur?'tab on':'tab';b.textContent=d.name||L[d.lang][2];
+  x.textContent='×';x.title='Close tab';x.onclick=e=>{e.stopPropagation();close(i)};b.append(x);b.onclick=()=>show(i);
+  b.onmousedown=e=>{if(e.button===1)e.preventDefault()};b.onauxclick=e=>{if(e.button===1){e.preventDefault();close(i)}};return b}));$('tabs').children[cur].scrollIntoView({block:'nearest',inline:'nearest'})}
+const hintEl=document.createElement('pre');hintEl.className='cd-hint';
+hintEl.textContent='Compile and run HTML, C and C++ code.\nWrite or paste your code here, then press Run (F9).';
+cm.display.lineSpace.insertBefore(hintEl,cm.display.lineSpace.firstChild);
+function hist(){const h=cm.historySize();$('undo').disabled=!h.undo;$('redo').disabled=!h.redo;hintEl.hidden=!(cm.lineCount()===1&&!cm.getLine(0))}
+function refresh(){const d=tab();d.lang=langOf(d);const l=L[d.lang];hist();
+  if(cm.getOption('mode')!==l[1])cm.setOption('mode',l[1]);
+  $('lang').value=d.forced;$('lang').options[0].text='Auto: '+l[0];$('fname').value=d.name||l[2];
+  $('count').textContent=cm.lineCount()+' lines';fill();draw()}
+function fill(){const w=L[tab().lang][3],s=$('cc');$('ccRow').hidden=!w;if(!w)return;
+  const names=found(w).map(x=>x.name),key=w+names.length;if(s.dataset.w===key)return;s.dataset.w=key;
+  let saved='';try{saved=localStorage.getItem('cd-cc-'+w)||''}catch(e){}
+  s.replaceChildren(new Option('Auto (fastest)',''),...names.map(n=>new Option(n)));s.value=names.includes(saved)?saved:''}
+function show(i){save();cur=i;cm.swapDoc(tab().doc);$('stdin').value=tab().stdin;refresh();save();cm.focus()}
+function add(code,name){save();docs.push(mk(code,name));cur=docs.length-1;cm.swapDoc(tab().doc);$('stdin').value='';refresh();save()}
+function close(i){if(docs[i].doc.getValue()&&!confirm('Close this tab? Its code will be removed.'))return;save();docs.splice(i,1);if(!docs.length)docs=[mk()];if(i<cur)cur--;cur=Math.min(cur,docs.length-1);cm.swapDoc(tab().doc);$('stdin').value=tab().stdin;refresh();save()}
+
+function blobClick(data,type,setup,wait){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;setup(a);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),wait)}
+function openPage(h){blobClick(h,'text/html;charset=utf-8',a=>{a.target='_blank';a.rel='noopener'},60000)}
+
+/* ===== C / C++ compile engine =====
+   The browser cannot compile C or C++ itself, so real GCC compilers do it online.
+   Algorithm: ask the primary compiler; if it fails, or is still silent after HEDGE_MS,
+   start the next one as well and use whichever gives a trustworthy answer first. */
+const WANDBOX='https://wandbox.org/api/';
+const JUDGE0='https://ce.judge0.com/submissions';
+const JUDGE0_ID={c:50,cpp:54};
+const HEDGE_MS=1500;
+const MAX_OUTPUT=200000;
+
+let list=null,ctl=null;
+try{const s=JSON.parse(localStorage.getItem('cd-compilers'));if(s&&Date.now()-s.time<864e5&&Array.isArray(s.list))list=s.list}catch(e){}
+
+const ver=n=>{const p=(n.match(/\d+(\.\d+)*/)||['0'])[0].split('.');return (+p[0]||0)*1e6+(+p[1]||0)*1e3+(+p[2]||0)};
+const rank=x=>(/head/.test(x.name)?0:1e13)+(/^gcc/.test(x.name)?1e12:0)+ver(x.name);
+const found=w=>(list||[]).filter(x=>x.language===w).sort((a,b)=>rank(b)-rank(a));
+
+const listReady=(async()=>{
+  if(list)return;
+  const c=new AbortController(),to=setTimeout(()=>c.abort(),10000);
+  try{
+    const r=await fetch(WANDBOX+'list.json',{signal:c.signal});
+    if(!r.ok)return;
+    list=(await r.json()).filter(x=>x.language==='C'||x.language==='C++').map(x=>({name:x.name,language:x.language}));
+    try{localStorage.setItem('cd-compilers',JSON.stringify({time:Date.now(),list}))}catch(e){}
+  }catch(e){}finally{clearTimeout(to)}
+})();
+
+/* An error that says nothing about the user's code (server, network, sandbox). */
+const INFRA_RX=/OCI runtime|crun: |runc (?:create|exec|start) failed|container_linux\.go|failed to start container|fork: (?:retry: )?Resource temporarily unavailable/i;
+const BUILD_FAIL_RX=/:\d+:\d+: (?:fatal )?error:|^(?:cc1(?:plus)?|gcc|g\+\+|clang(?:\+\+)?|collect2)[^\n]*: (?:fatal )?error|undefined reference to|ld returned \d/m;
+
+async function getJSON(url,options){
+  const r=await fetch(url,options);
+  if(!r.ok)throw Error(r.status===429?'Compiler server is busy (too many requests).':'Compiler server error '+r.status+'.');
+  return r.json();
+}
+
+async function viaWandbox(compiler,job,signal){
+  const d=await getJSON(WANDBOX+'compile.json',{method:'POST',signal,headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({compiler,code:job.code,stdin:job.stdin,'compiler-option-raw':job.flags.join('\n'),save:false})});
+  const log=d.compiler_error||d.compiler_message||d.compiler_output||'';
+  const output=d.program_message||((d.program_output||'')+(d.program_error||''));
+  const exit=d.status==null||d.status===''?null:String(d.status);
+  if(!output&&INFRA_RX.test(log+'\n'+(d.signal||'')))throw Error('Compiler sandbox failed to start.');
+  if(exit===null&&!d.signal&&!log&&!output)throw Error('Compiler returned an empty reply.');
+  const failed=!output&&!d.signal&&exit!=='0'&&BUILD_FAIL_RX.test(log);
+  return {failed,log,output,exit,signal:d.signal||'',engine:compiler};
+}
+
+const toB64=s=>{const b=new TextEncoder().encode(s);let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(t)};
+const fromB64=s=>s?new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0))):'';
+
+async function viaJudge0(job,signal){
+  /* the backup runs GCC 9, which spells the newer C++ standards gnu++2a */
+  const options=job.flags.join(' ').replace(/=(gnu|c)\+\+(20|23|2b|2c)\b/,'=$1++2a');
+  let d=await getJSON(JUDGE0+'?base64_encoded=true&wait=true',{method:'POST',signal,headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({language_id:JUDGE0_ID[job.lang],source_code:toB64(job.code),stdin:toB64(job.stdin),compiler_options:options,cpu_time_limit:10,wall_time_limit:15})});
+  for(let i=0;i<20&&d.token&&(!d.status||d.status.id<3);i++){
+    await sleep(1000,signal);
+    d=await getJSON(JUDGE0+'/'+encodeURIComponent(d.token)+'?base64_encoded=true',{signal});
+  }
+  const id=d.status&&d.status.id;
+  if(!id||id<3||id>12)throw Error('Backup compiler could not run the program.');
+  const failed=id===6;
+  const output=failed?'':fromB64(d.stdout)+fromB64(d.stderr);
+  const SIG={4:'Illegal instruction',6:'Aborted',8:'Floating point exception',9:'Killed',11:'Segmentation fault',24:'CPU time limit exceeded',25:'File size limit exceeded'};
+  const NAMED={5:'Time limit exceeded',7:'Segmentation fault',8:'File size limit exceeded',9:'Floating point exception',10:'Aborted'};
+  const signalText=d.exit_signal?(SIG[d.exit_signal]||'Signal '+d.exit_signal):(NAMED[id]||'');
+  const exit=failed?null:String(d.exit_code!=null?d.exit_code:(id===3?0:1));
+  return {failed,log:fromB64(d.compile_output),output,exit,signal:signalText,engine:'Judge0 backup (GCC 9)'};
+}
+
+function sleep(ms,signal){
+  return new Promise((resolve,reject)=>{
+    const stop=()=>{clearTimeout(id);reject(new DOMException('Aborted','AbortError'))};
+    const id=setTimeout(()=>{signal.removeEventListener('abort',stop);resolve()},ms);
+    signal.addEventListener('abort',stop,{once:true});
+    if(signal.aborted)stop();
+  });
+}
+
+/* Hedged race. A "weak" attempt (older compiler) may not report a build failure
+   while a better attempt is still working, because it could be rejecting valid new code. */
+function race(attempts,signal,hedgeMs){
+  return new Promise((resolve,reject)=>{
+    let next=0,running=0,done=false,held=null,lastError=null,timer;
+    const controllers=[];
+    const finish=(fn,value)=>{
+      if(done)return;done=true;clearTimeout(timer);signal.removeEventListener('abort',onAbort);
+      controllers.forEach(c=>c.abort());fn(value);
+    };
+    const onAbort=()=>finish(reject,new DOMException('Aborted','AbortError'));
+    const settle=()=>{
+      if(done||running)return;
+      if(next<attempts.length)return start();
+      if(held)finish(resolve,held);else finish(reject,lastError);
+    };
+    const start=()=>{
+      if(done||next>=attempts.length)return;
+      clearTimeout(timer);
+      const a=attempts[next++],c=new AbortController();
+      let timedOut=false;
+      controllers.push(c);running++;
+      const limit=setTimeout(()=>{timedOut=true;c.abort()},a.timeout);
+      a.run(c.signal).then(r=>{
+        clearTimeout(limit);running--;
+        if(a.weak&&r.failed&&(running||next<attempts.length)){held=r;settle()}
+        else finish(resolve,r);
+      },e=>{
+        clearTimeout(limit);running--;
+        lastError=timedOut?Error('The compiler server timed out. Check for an infinite loop, then run again.'):e;
+        if(next<attempts.length&&!done)start();else settle();
+      });
+      if(next<attempts.length)timer=setTimeout(start,hedgeMs);
+    };
+    signal.addEventListener('abort',onAbort,{once:true});
+    start();
+  });
+}
+
+function buildFlags(k,userFlags){
+  const has=rx=>userFlags.some(f=>rx.test(f));
+  return ['-Wall',
+    ...(has(/^-std=/)?[]:[k==='c'?'-std=gnu17':'-std=gnu++20']),
+    ...(has(/^-O/)?[]:['-O0']),
+    ...userFlags,'-lm','-pthread'];
+}
+
+function compile(job,signal){
+  const language=job.lang==='c'?'C':'C++';
+  const names=found(language).map(x=>x.name);
+  const latest=names[0]||(job.lang==='c'?'gcc-head-c':'gcc-head');
+  const second=names[1]||(job.lang==='c'?'gcc-head-c':'gcc-head');
+  const wandbox=(name,ms=12000)=>({timeout:ms,run:s=>viaWandbox(name,job,s)});
+  /* a compiler picked by hand is never swapped for another one */
+  if(job.compiler)return race([wandbox(job.compiler,15000),wandbox(job.compiler,15000)],signal,1e9);
+  return race([wandbox(latest),{timeout:12000,weak:true,run:s=>viaJudge0(job,s)},wandbox(second)],signal,HEDGE_MS);
+}
+
+/* ===== loader and output ===== */
+let tick=null;
+function showLoader(k){
+  const box=document.createElement('div');box.className='loader';box.setAttribute('role','status');
+  box.innerHTML='<div class="loadline"><span class="spin"></span><b></b><span class="secs"></span></div><div class="bar"></div><div class="skel"><i></i><i></i><i></i><i></i><i></i></div>';
+  const title=box.querySelector('b'),secs=box.querySelector('.secs'),t0=performance.now();
+  title.textContent='Compiling '+L[k][0]+'…';
+  $('out').replaceChildren(box);
+  $('run').hidden=true;$('stop').hidden=false;$('state').textContent='Compiling…';
+  tick=setInterval(()=>{
+    const s=Math.floor((performance.now()-t0)/1000);
+    secs.textContent=s+' s';
+    if(s>=8)title.textContent='Still working, the server is busy…';
+  },250);
+}
+function hideLoader(){
+  clearInterval(tick);
+  $('out').querySelector('.loader')?.remove();
+  $('run').hidden=false;$('stop').hidden=true;$('state').textContent='Ready';
+}
+function stopActive(){if(ctl){ctl.abort();ctl=null}hideLoader()}
+
+function panel(input){$('out').hidden=input;$('stdin').hidden=!input;$('tIn').classList.toggle('on',input);$('tOut').classList.toggle('on',!input)}
+function print(text,cls){const e=document.createElement('div');e.textContent=text;e.className=cls||'';$('out').append(e);return e}
+
+function printLog(log,doc){
+  log.replace(/\n$/,'').split('\n').forEach(line=>{
+    if(!line)return;
+    const e=print(line,/error/i.test(line)?'err':/warning/i.test(line)?'warn':'dim');
+    const m=line.match(/^(?:prog|main)\.(?:c|cc|cpp):(\d+):(\d+)/);
+    if(!m)return;
+    e.classList.add('go');
+    e.onclick=()=>{const i=docs.findIndex(d=>d.doc===doc);if(i<0)return;if(i!==cur)show(i);cm.focus();cm.setCursor(+m[1]-1,+m[2]-1);cm.scrollIntoView(null,100)};
+  });
+}
+
+function explain(r){
+  const s=(r.signal+' '+r.exit).toLowerCase(),o=r.output;
+  if(/segmentation|\b139\b/.test(s))return 'Segmentation fault: check array bounds, null or dangling pointers, and very deep recursion.';
+  if(/floating|\b136\b/.test(s))return 'Arithmetic error: check for division or modulo by zero.';
+  if(/abort|\b134\b/.test(s)||/terminate called/.test(o))return 'Program aborted: a failed assert(), an uncaught exception, or heap corruption.';
+  if(/killed|time limit|\b137\b/.test(s))return 'Program was stopped: it ran too long or used too much memory.';
+  return '';
+}
+
+function renderResult(r,job,seconds){
+  if(r.log)printLog(r.log,job.doc);
+  if(r.output){
+    const cut=r.output.length>MAX_OUTPUT;
+    print((cut?r.output.slice(0,MAX_OUTPUT):r.output).replace(/\n$/,''));
+    if(cut)print('Output was cut after '+MAX_OUTPUT+' characters.','warn');
+  }
+  if(r.failed){print('\nCompilation failed. Click an error line to jump to it.','err');return}
+  if(r.signal)print('Stopped: '+r.signal,'err');
+  if(r.exit!==null)print('\nProcess returned '+r.exit+'   total time: '+seconds.toFixed(2)+' s   ('+r.engine+')',r.exit==='0'&&!r.signal?'ok':'err');
+  const hint=explain(r);if(hint)print(hint,'warn');
+  if(/conio\.h/.test(r.log))print('conio.h works only on Windows. Remove it and getch() to compile here.','warn');
+  if(!job.stdin&&/\b(?:scanf|getchar|fgets|getline)\s*\(|\bcin\b/.test(job.code))print('Note: this program reads input and the Input tab was empty. Type the input there and run again.','warn');
+}
+
+async function run(){
+  refresh();
+  const d=tab(),k=d.lang,code=cm.getValue();
+  if(!code.trim())return toast('Write some code first');
+  d.backup=code;save();
+  stopActive();panel(false);$('out').textContent='';
+  if(k==='html'){openPage(code);print('Preview opened in a new tab.','ok');return}
+  if(k!=='c'&&k!=='cpp')return print('Choose C, C++ or HTML from the menu (⋮ → Language), then press Run.','warn');
+  const me=ctl=new AbortController(),t0=performance.now();
+  showLoader(k);
+  try{
+    if(!list)await Promise.race([listReady,sleep(400,me.signal)]);
+    const job={lang:k,code,stdin:$('stdin').value,compiler:$('cc').value,doc:d.doc,
+      flags:buildFlags(k,$('flags').value.trim().split(/\s+/).filter(Boolean))};
+    const result=await compile(job,me.signal);
+    if(me!==ctl)return;
+    hideLoader();
+    renderResult(result,job,(performance.now()-t0)/1000);
+  }catch(e){
+    if(me!==ctl)return;
+    hideLoader();
+    print(e&&e.name!=='TypeError'?e.message:'Could not reach the compiler servers. Check your internet connection.','err');
+    print('Press Run to try again.','warn');
+  }finally{
+    if(me===ctl){ctl=null;hideLoader()}
+  }
+}
+
+/* menu */
+const closeMenu=()=>{$('menu').hidden=true;$('more').setAttribute('aria-expanded','false')};
+$('more').onclick=()=>{
+  if(!$('menu').hidden)return closeMenu();
+  const m=$('menu'),r=$('more').getBoundingClientRect();
+  const top=innerHeight-r.bottom<360?8:r.bottom+6;
+  m.style.top=top+'px';m.style.right=Math.max(6,innerWidth-r.right)+'px';m.style.maxHeight=(innerHeight-top-8)+'px';
+  m.hidden=false;$('more').setAttribute('aria-expanded','true');
+};
+addEventListener('pointerdown',e=>{if(!$('menu').contains(e.target)&&!$('more').contains(e.target))closeMenu()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+$('menu').addEventListener('click',e=>{const b=e.target.closest('#menu>button');if(b&&b.id!=='theme'&&b.id!=='auto')closeMenu()});
+
+function download(){blobClick(cm.getValue(),'text/plain;charset=utf-8',a=>a.download=$('fname').value.trim()||L[tab().lang][2],1000)}
+addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.key.toLowerCase()!=='s'||e.defaultPrevented)return;e.preventDefault();download()});
+
+$('lang').append(new Option('Auto',''),...['c','cpp','html'].map(k=>new Option(L[k][0],k)));
+$('lang').onchange=e=>{tab().forced=e.target.value;refresh();save()};
+$('cc').onchange=()=>{try{localStorage.setItem('cd-cc-'+L[tab().lang][3],$('cc').value)}catch(e){}};
+$('flags').onchange=()=>{try{localStorage.setItem('cd-flags',$('flags').value)}catch(e){}};
+try{$('flags').value=localStorage.getItem('cd-flags')||''}catch(e){}
+$('fname').oninput=e=>{tab().name=e.target.value.trim();tab().lang=langOf(tab());draw();save()};
+$('fname').onchange=()=>{refresh();save()};
+cm.on('change',(ed,ch)=>{
+  hist();
+  const ins=ch.text.join('\n');
+  /* all code removed: drop the old output and stop any running build */
+  if(!ins.trim()&&!cm.getValue().trim()){if(ctl)stopActive();$('out').textContent=''}
+  /* paste, or an edit that replaces the whole previous document: detect at once */
+  let instant=ch.origin==='paste';
+  if(ins.trim()&&ch.from.line===0&&ch.from.ch===0&&!/^(setValue|undo|redo)$/.test(ch.origin||'')&&ch.removed.join('\n').trim()&&cm.getValue()===ins){
+    instant=true;
+    if(ctl)stopActive();
+    $('out').textContent='';
+    const d=tab();d.forced='';d.name='';
+  }
+  clearTimeout(timer);
+  if(instant){refresh();save()}else timer=setTimeout(()=>{refresh();save()},80);
+});
+cm.on('cursorActivity',()=>{const p=cm.getCursor();$('pos').textContent='Ln '+(p.line+1)+', Col '+(p.ch+1)});
+$('stdin').oninput=()=>{save()};
+$('new').onclick=()=>add();
+$('undo').onclick=()=>{cm.undo();cm.focus()};
+$('redo').onclick=()=>{cm.redo();cm.focus()};
+$('logic').onclick=()=>{
+  if(cm.getValue().trim()&&!confirm('Replace current code with a starter template?'))return;
+  const k=TEMPLATES[tab().lang]?tab().lang:'cpp';
+  if(cm.getValue().trim())tab().backup=cm.getValue();
+  
+  cm.setValue(TEMPLATES[k]);
+  refresh();save();cm.focus();
+};
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];if(f){if(f.size>2e6)toast('That file is too large (2 MB limit)');else{add(await f.text(),f.name);toast('Opened '+f.name)}}e.target.value=''};
+$('paste').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(!t)return toast('Clipboard is empty');cm.replaceSelection(t);cm.focus();toast('Pasted')}catch(e){cm.focus();toast('Paste is blocked here. Press Ctrl+V, or long-press on a phone.')}};
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok;
+}
+$('copy').onclick=async()=>{const t=cm.getValue();if(!t)return toast('Nothing to copy');toast(await copyText(t)?'Code copied':'Could not copy the code')};
+$('clear').onclick=()=>{if(!cm.getValue())return;tab().backup=cm.getValue();cm.setValue('');refresh();save();cm.focus();toast('Code cleared. Use Restore code in the menu to get it back.')};
+$('restore').onclick=()=>{const d=tab(),b=d.backup,now=cm.getValue();if(!b||b===now)return toast('Nothing to restore yet');d.backup=now||b;cm.setValue(b);refresh();save();cm.focus();toast('Code restored')};
+$('share').onclick=async()=>{
+  const code=cm.getValue();if(!code.trim())return toast('Nothing to share');
+  const fileName=$('fname').value.trim()||tab().name||L[tab().lang][2];
+  const mime=tab().lang==='html'?'text/html':'text/plain';
+  try{
+    const file=new File([code],fileName,{type:mime});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:fileName});return}catch(e){if(e.name==='AbortError')return}
+    }
+  }catch(e){}
+  blobClick(code,mime+';charset=utf-8',a=>a.download=fileName,1000);
+  toast('File downloaded, because direct file sharing is not supported on this browser.');
+};
+$('find').onclick=()=>cm.execCommand('replace');
+const zoom=d=>{size=Math.min(24,Math.max(11,size+d));for(const e of [cm.getWrapperElement(),$('out'),$('stdin')])e.style.fontSize=size+'px';cm.refresh();try{localStorage.setItem('cd-size',size)}catch(e){}};
+try{size=+localStorage.getItem('cd-size')||15}catch(e){}
+$('minus').onclick=()=>{zoom(-1);toast('Text size '+size)};$('plus').onclick=()=>{zoom(1);toast('Text size '+size)};
+if(size!==15)zoom(0);
+
+const themeLabel=()=>{$('theme').querySelector('span').textContent=document.documentElement.dataset.theme==='dark'?'Light mode':'Dark mode'};
+$('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';themeLabel();try{localStorage.setItem('cd-theme',r.dataset.theme)}catch(e){}};
+$('auto').onclick=()=>{autoOn=!autoOn;if(!autoOn&&cm.state.completionActive)cm.state.completionActive.close();$('auto').setAttribute('aria-checked',autoOn);try{localStorage.setItem('cd-auto',autoOn?'1':'0')}catch(e){}};
+try{document.documentElement.dataset.theme=localStorage.getItem('cd-theme')||'dark';autoOn=localStorage.getItem('cd-auto')!=='0'}catch(e){}
+themeLabel();$('auto').setAttribute('aria-checked',autoOn);
+
+const fsElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
+$('full').onclick=async()=>{
+  const root=document.documentElement;
+  try{
+    if(fsElement())return await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    const enter=root.requestFullscreen||root.webkitRequestFullscreen;
+    if(!enter)return toast('Full screen is not supported on this browser');
+    await enter.call(root);
+  }catch(e){toast('Full screen was blocked by the browser')}
+};
+for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{$('full').querySelector('span').textContent=fsElement()?'Exit full screen':'Full screen';closeMenu();cm.refresh()});
+
+$('run').onclick=()=>run();
+addEventListener('keydown',e=>{if(!e.defaultPrevented&&(e.key==='F9'||((e.ctrlKey||e.metaKey)&&e.key==='Enter'))){e.preventDefault();run()}});
+$('stop').onclick=()=>{stopActive();$('out').textContent='';print('Stopped.','warn')};
+$('dl').onclick=download;
+$('tOut').onclick=()=>panel(false);$('tIn').onclick=()=>panel(true);$('wipe').onclick=()=>{if(ctl)return toast('Still compiling. Press Stop first.');$('out').textContent=''};
+
+/* resizable split: side by side on wide screens, stacked on phones */
+const narrow=matchMedia('(max-width:700px)');
+let dragging=false;
+const endDrag=()=>{dragging=false;document.body.style.userSelect=''};
+$('split').onpointerdown=e=>{if(e.button)return;e.preventDefault();dragging=true;document.body.style.userSelect='none';$('split').setPointerCapture(e.pointerId)};
+$('split').onpointermove=e=>{
+  if(!dragging)return;
+  if(narrow.matches)$('right').style.height=Math.max(100,Math.min(innerHeight*.75,innerHeight-e.clientY-24))+'px';
+  else $('right').style.width=Math.max(260,Math.min(innerWidth*.75,innerWidth-e.clientX))+'px';
+  cm.refresh();
+};
+$('split').onpointerup=$('split').onpointercancel=endDrag;
+narrow.addEventListener('change',()=>{$('right').style.width=$('right').style.height='';cm.refresh()});
+
+const known=k=>Object.hasOwn(L,k)?k:'',str=v=>typeof v==='string'?v:'';
+try{docs=JSON.parse(localStorage.getItem('cd-tabs')||'[]').filter(t=>t&&typeof t==='object').map(t=>Object.assign(mk(str(t.code),str(t.name)),{forced:known(t.forced),stdin:str(t.stdin),backup:str(t.backup)}));cur=Math.trunc(+localStorage.getItem('cd-cur'))||0}catch(e){docs=[]}
+if(!docs.length)docs=[mk(S.C)];
+cur=Math.min(Math.max(cur,0),docs.length-1);
+docs.forEach(d=>{d.lang=langOf(d)});
+cm.swapDoc(tab().doc);$('stdin').value=tab().stdin;refresh();
+listReady.then(fill);
+
+/* silent background pre-warm: Wandbox compiler list and Judge0 endpoint */
+(window.requestIdleCallback||setTimeout)(()=>{
+  const warm=url=>{
+    try{
+      const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);
+      fetch(url,{signal:c.signal,cache:'no-store'}).then(r=>r.text()).catch(()=>{}).finally(()=>clearTimeout(t));
+    }catch(e){}
+  };
+  if(list)warm(WANDBOX+'list.json');
+  warm('https://ce.judge0.com/about');
+});
+</script>
+</body>
+</html>
