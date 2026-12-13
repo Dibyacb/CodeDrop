@@ -208,7 +208,7 @@ let toastTimer;
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},2600)}
 document.querySelectorAll('[data-i]').forEach(b=>{const t=b.textContent.trim();b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+b.dataset.i+'"/></svg>'+(t?'<span>'+t+'</span>':'')});
 
-/* language detection patterns: C++ is always tried before C, then HTML */
+/* language detection patterns: HTML tags checked first, then C++, then C */
 const CPP_RX=new RegExp([
   String.raw`#include\s*<(?:iostream|vector|string|algorithm|map|set|unordered_map|unordered_set|queue|stack|deque|list|array|tuple|utility|memory|functional|numeric|cmath|cstdio|cstdlib|cstring|cstdint|climits|cctype|cassert|sstream|fstream|iomanip|bitset|regex|chrono|random|thread|mutex|atomic|optional|variant|any|string_view|span|ranges|concepts|format|filesystem|priority_queue|coroutine)>`,
   String.raw`#include\s*<bits\/`,
@@ -251,7 +251,7 @@ const C_RX=new RegExp([
   String.raw`\btypedef\s+(?:struct|enum|union)\b`,
   String.raw`\bint\s+main\s*\(`
 ].join('|'));
-const HTML_RX=new RegExp(String.raw`<!doctype html|<html[\s>]|<(?:head|body|div|span|p|h[1-6]|script|style|form|input|button|table|ul|ol|li|section|header|footer|main|nav|canvas|svg)[\s>\/]`,'i');
+const HTML_RX=new RegExp(String.raw`<!doctype html|<html[\s>]|<(?:head|body|div|span|h[1-6]|script|style|form|input|button|table|ul|ol|li|section|header|footer|main|nav|canvas|svg|img|video|audio|iframe|source|label|select|option|textarea|article|aside|details|summary|dialog|figure|figcaption|pre|code|blockquote|br|hr|strong|em|small|title|meta|link|base|template)[\s>\/]|<(?:a|b|i|p|u)(?:[>\/]|\s+[a-zA-Z_:][\w:-]*\s*=)`,'i');
 
 /* key: [label, editor mode, file name, compiler language, detect pattern] */
 const L={
@@ -259,7 +259,7 @@ text:['Plain text',null,'code.txt'],
 cpp:['C++','text/x-c++src','main.cpp','C++',CPP_RX],
 c:['C','text/x-csrc','main.c','C',C_RX],
 html:['HTML','htmlmixed','index.html',null,HTML_RX]};
-const detect=t=>{t=t.slice(0,60000).replace(/"(?:\\.|[^"\\\n])*"|\/\/.*|\/\*[\s\S]*?\*\//g,' ').trim();if(!t)return 'text';if(/^<(!|[a-z])/i.test(t))return 'html';return ['cpp','c','html'].find(k=>L[k][4].test(t))||'text'};
+const detect=t=>{t=t.slice(0,60000).replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|(^|[^:])\/\/.*/g,(m,p)=>(p||'')+' ').trim();if(!t)return 'text';if(/^<(!|[a-z])/i.test(t))return 'html';const hasC=/^\s*#\s*include\b|\bint\s+main\s*\(|\busing\s+namespace\b/m.test(t);if(!hasC&&HTML_RX.test(t))return 'html';return ['cpp','c'].find(k=>L[k][4].test(t))||'text'};
 
 const S={C:'#include <stdio.h>\n\nint main(void) {\n    int n, sum = 0;\n    scanf("%d", &n);\n    for (int i = 1; i <= n; i++) sum += i;\n    printf("Sum = %d\\n", sum);\n    return 0;\n}\n'};
 const TEMPLATES={
@@ -335,11 +335,26 @@ function fill(){const w=L[tab().lang][3],s=$('cc');$('ccRow').hidden=!w;if(!w)re
   let saved='';try{saved=localStorage.getItem('cd-cc-'+w)||''}catch(e){}
   s.replaceChildren(new Option('Auto (fastest)',''),...names.map(n=>new Option(n)));s.value=names.includes(saved)?saved:''}
 function show(i){save();cur=i;cm.swapDoc(tab().doc);$('stdin').value=tab().stdin;refresh();save();cm.focus()}
-function add(code,name){save();docs.push(mk(code,name));cur=docs.length-1;cm.swapDoc(tab().doc);$('stdin').value='';refresh();save()}
-function close(i){if(docs[i].doc.getValue()&&!confirm('Close this tab? Its code will be removed.'))return;save();docs.splice(i,1);if(!docs.length)docs=[mk()];if(i<cur)cur--;cur=Math.min(cur,docs.length-1);cm.swapDoc(tab().doc);$('stdin').value=tab().stdin;refresh();save()}
+function add(code,name){stopActive();$('out').textContent='';save();docs.push(mk(code,name));cur=docs.length-1;cm.swapDoc(tab().doc);$('stdin').value='';refresh();save()}
+function close(i){if(docs[i].doc.getValue()&&!confirm('Close this tab? Its code will be removed.'))return;const closingActive=i===cur;save();docs.splice(i,1);if(!docs.length)docs=[mk()];if(i<cur)cur--;cur=Math.min(cur,docs.length-1);if(closingActive){stopActive();$('out').textContent=''}cm.swapDoc(tab().doc);$('stdin').value=tab().stdin;refresh();save()}
 
+let previewUrl='';
+addEventListener('unload',()=>{if(previewUrl)URL.revokeObjectURL(previewUrl)});
 function blobClick(data,type,setup,wait){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;setup(a);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),wait)}
-function openPage(h){blobClick(h,'text/html;charset=utf-8',a=>{a.target='_blank';a.rel='noopener'},60000)}
+function openPage(h){
+  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=''}
+  previewUrl=URL.createObjectURL(new Blob([h],{type:'text/html;charset=utf-8'}));
+  let win=null;
+  try{win=window.open(previewUrl,'_blank')}catch(e){win=null}
+  if(!win||win.closed){
+    try{
+      win=window.open('','_blank');
+      if(win&&!win.closed){win.document.open();win.document.write(h);win.document.close()}
+    }catch(e){win=null}
+  }
+  if(win&&!win.closed){try{win.opener=null}catch(e){}}
+  return {ok:!!(win&&!win.closed),url:previewUrl};
+}
 
 /* ===== C / C++ compile engine =====
    The browser cannot compile C or C++ itself, so real GCC compilers do it online.
@@ -371,7 +386,7 @@ const listReady=(async()=>{
 
 /* An error that says nothing about the user's code (server, network, sandbox). */
 const INFRA_RX=/OCI runtime|crun: |runc (?:create|exec|start) failed|container_linux\.go|failed to start container|fork: (?:retry: )?Resource temporarily unavailable/i;
-const BUILD_FAIL_RX=/:\d+:\d+: (?:fatal )?error:|^(?:cc1(?:plus)?|gcc|g\+\+|clang(?:\+\+)?|collect2)[^\n]*: (?:fatal )?error|undefined reference to|ld returned \d/m;
+const BUILD_FAIL_RX=/:\d+:\d+: (?:fatal )?error:|^(?:cc1(?:plus)?|gcc|g\+\+|clang(?:\+\+)?|collect2)[^\n]*: (?:fatal )?error|^error:|\bfatal error:|(?:^|[\/\\])ld:|undefined reference to|ld returned \d/m;
 
 async function getJSON(url,options){
   const r=await fetch(url,options);
@@ -392,7 +407,7 @@ async function viaWandbox(compiler,job,signal){
 }
 
 const toB64=s=>{const b=new TextEncoder().encode(s);let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(t)};
-const fromB64=s=>s?new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0))):'';
+const fromB64=s=>{if(!s)return '';try{const c=String(s).replace(/\s+/g,'');return c?new TextDecoder().decode(Uint8Array.from(atob(c),x=>x.charCodeAt(0))):''}catch(e){return String(s)}};
 
 async function viaJudge0(job,signal){
   /* the backup runs GCC 9, which spells the newer C++ standards gnu++2a */
@@ -510,7 +525,7 @@ function printLog(log,doc){
   log.replace(/\n$/,'').split('\n').forEach(line=>{
     if(!line)return;
     const e=print(line,/error/i.test(line)?'err':/warning/i.test(line)?'warn':'dim');
-    const m=line.match(/^(?:prog|main)\.(?:c|cc|cpp):(\d+):(\d+)/);
+    const m=line.match(/^(?:[^\s]*[\/\\])?(?:prog|main)\.(?:c|cc|cpp):(\d+):(\d+)/);
     if(!m)return;
     e.classList.add('go');
     e.onclick=()=>{const i=docs.findIndex(d=>d.doc===doc);if(i<0)return;if(i!==cur)show(i);cm.focus();cm.setCursor(+m[1]-1,+m[2]-1);cm.scrollIntoView(null,100)};
@@ -547,7 +562,16 @@ async function run(){
   if(!code.trim())return toast('Write some code first');
   d.backup=code;save();
   stopActive();panel(false);$('out').textContent='';
-  if(k==='html'){openPage(code);print('Preview opened in a new tab.','ok');return}
+  if(k==='html'){
+    const res=openPage(code);
+    if(res.ok)print('Preview opened in a new tab.','ok');
+    else print('Popup blocked by browser. Tap the link below to open the preview:','warn');
+    const row=print('','ok'),link=document.createElement('a');
+    link.href=res.url;link.target='_blank';link.rel='noopener';
+    link.className='ok go';link.textContent='Open HTML preview in new tab';
+    row.append(link);
+    return;
+  }
   if(k!=='c'&&k!=='cpp')return print('Choose C, C++ or HTML from the menu (⋮ → Language), then press Run.','warn');
   const me=ctl=new AbortController(),t0=performance.now();
   showLoader(k);
@@ -599,7 +623,7 @@ cm.on('change',(ed,ch)=>{
   if(!ins.trim()&&!cm.getValue().trim()){if(ctl)stopActive();$('out').textContent=''}
   /* paste, or an edit that replaces the whole previous document: detect at once */
   let instant=ch.origin==='paste';
-  if(ins.trim()&&ch.from.line===0&&ch.from.ch===0&&!/^(setValue|undo|redo)$/.test(ch.origin||'')&&ch.removed.join('\n').trim()&&cm.getValue()===ins){
+  if(ins.trim()&&ch.from.line===0&&ch.from.ch===0&&!/^(setValue|undo|redo)$/.test(ch.origin||'')&&(ch.origin==='paste'||ch.removed.join('\n').trim())&&cm.getValue()===ins){
     instant=true;
     if(ctl)stopActive();
     $('out').textContent='';
@@ -623,7 +647,7 @@ $('logic').onclick=()=>{
 };
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];if(f){if(f.size>2e6)toast('That file is too large (2 MB limit)');else{add(await f.text(),f.name);toast('Opened '+f.name)}}e.target.value=''};
-$('paste').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(!t)return toast('Clipboard is empty');cm.replaceSelection(t);cm.focus();toast('Pasted')}catch(e){cm.focus();toast('Paste is blocked here. Press Ctrl+V, or long-press on a phone.')}};
+$('paste').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(!t)return toast('Clipboard is empty');cm.replaceSelection(t,'end','paste');cm.focus();toast('Pasted')}catch(e){cm.focus();toast('Paste is blocked here. Press Ctrl+V, or long-press on a phone.')}};
 async function copyText(t){
   try{await navigator.clipboard.writeText(t);return true}catch(e){}
   const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();
@@ -678,15 +702,19 @@ $('tOut').onclick=()=>panel(false);$('tIn').onclick=()=>panel(true);$('wipe').on
 /* resizable split: side by side on wide screens, stacked on phones */
 const narrow=matchMedia('(max-width:700px)');
 let dragging=false;
-const endDrag=()=>{dragging=false;document.body.style.userSelect=''};
+const endDrag=()=>{if(!dragging)return;dragging=false;document.body.style.userSelect=''};
 $('split').onpointerdown=e=>{if(e.button)return;e.preventDefault();dragging=true;document.body.style.userSelect='none';$('split').setPointerCapture(e.pointerId)};
 $('split').onpointermove=e=>{
   if(!dragging)return;
-  if(narrow.matches)$('right').style.height=Math.max(100,Math.min(innerHeight*.75,innerHeight-e.clientY-24))+'px';
-  else $('right').style.width=Math.max(260,Math.min(innerWidth*.75,innerWidth-e.clientX))+'px';
+  if(narrow.matches){
+    const workH=$('work').clientHeight||innerHeight,splitH=$('split').offsetHeight||8;
+    const maxH=Math.max(80,Math.min(innerHeight*.75,workH-splitH-120));
+    $('right').style.height=Math.max(Math.min(100,maxH),Math.min(maxH,innerHeight-e.clientY-24))+'px';
+  }else $('right').style.width=Math.max(260,Math.min(innerWidth*.75,innerWidth-e.clientX))+'px';
   cm.refresh();
 };
-$('split').onpointerup=$('split').onpointercancel=endDrag;
+$('split').onpointerup=$('split').onpointercancel=$('split').onlostpointercapture=endDrag;
+addEventListener('blur',endDrag);
 narrow.addEventListener('change',()=>{$('right').style.width=$('right').style.height='';cm.refresh()});
 
 const known=k=>Object.hasOwn(L,k)?k:'',str=v=>typeof v==='string'?v:'';
