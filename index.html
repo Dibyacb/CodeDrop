@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.css">
 <style>
-:root{--bg:#1c2130;--pane:#1e1f23;--bar:#2a2b30;--line:#3e4047;--text:#e4e6eb;--mut:#7d879c;--key:#c792ea;--str:#a5e075;--num:#f78c6c;--com:#6b7394;--fn:#82aaff;--type:#4ec9b0;--attr:#9cdcfe;--err:#ff7b72;--warn:#e0b000;--accent:#0a56f3}
+:root{--bg:#1c2130;--pane:#1e1f23;--bar:#2a2b30;--line:#3e4047;--text:#e4e6eb;--mut:#7d879c;--key:#c792ea;--str:#a5e075;--num:#f78c6c;--com:#6b7394;--fn:#82aaff;--type:#4ec9b0;--attr:#9cdcfe;--err:#ff7b72;--warn:#e0b000;--accent:#0a56f3;--hint-size:15px}
 :root[data-theme=light]{--bg:#fff;--pane:#fff;--bar:#f3f4f6;--line:#d9dce1;--text:#1f2328;--mut:#6b7280;--key:#8a1cc4;--str:#2b7a0b;--num:#b35309;--com:#6e7781;--fn:#0550ae;--type:#0f766e;--attr:#0550ae;--err:#c72e0f;--warn:#8a6d00}
 *{box-sizing:border-box}
 body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--text);font:14px system-ui,"Segoe UI",sans-serif}
@@ -50,8 +50,10 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .CodeMirror-activeline-background{background:#8881}
 .CodeMirror-matchingbracket{outline:1px solid var(--mut)}
 .CodeMirror-dialog{background:var(--bar);color:var(--text)}
-.CodeMirror-hints{z-index:40;background:var(--bar);border-color:var(--line);font:13px/1.6 Consolas,Menlo,monospace}
-.CodeMirror-hint{color:var(--text)}li.CodeMirror-hint-active{background:var(--accent);color:#fff}
+.CodeMirror-hints{z-index:40;padding:4px;background:var(--bar);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px #0006;max-width:min(360px,calc(100vw - 16px));max-height:min(240px,42dvh);overflow-y:auto;overscroll-behavior:contain;font:var(--hint-size,15px)/1.55 "JetBrains Mono","Cascadia Code",Consolas,Menlo,monospace}
+.CodeMirror-hint{color:var(--text);padding:4px 10px;border-radius:4px;overflow:hidden;text-overflow:ellipsis}
+.CodeMirror-hint:hover{background:#8882}
+li.CodeMirror-hint-active{background:var(--accent);color:#fff}
 .cm-s-default .cm-keyword,.cm-s-default .cm-atom,.cm-s-default .cm-tag{color:var(--key)}
 .cm-s-default .cm-string,.cm-s-default .cm-string-2{color:var(--str)}
 .cm-s-default .cm-number{color:var(--num)}.cm-s-default .cm-comment{color:var(--com)}
@@ -63,6 +65,132 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
 #split i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:18px;height:70px;border:1px solid var(--line);border-radius:5px;background:var(--bar)}
 #split i::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:10px;height:15px;background:radial-gradient(var(--mut) 1.2px,transparent 1.6px) 0 0/5px 5px}
 #out,#stdin{flex:1;margin:0;min-height:0;overflow:auto;padding:14px 16px;font:14px/1.65 "JetBrains Mono",Consolas,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--pane);border:0;border-radius:0;resize:none}
+#guide{flex:1;margin:0;min-height:0;overflow:auto;padding:14px 16px;background:var(--pane);color:var(--text);font:14px/1.6 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+#tGuide{gap:6px;padding:0 14px;color:var(--warn)}
+#tGuide.on{color:var(--text)}
+#tGuide svg{color:var(--warn);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--warn) 45%,transparent))}
+.g-badge{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:color-mix(in srgb,var(--err) 18%,transparent);border:1px solid color-mix(in srgb,var(--err) 45%,transparent);color:var(--err);font-size:11px;font-weight:700;line-height:1}
+.g-pulse{animation:guidePulse 1.1s ease-out 2}
+@keyframes guidePulse{0%{background:color-mix(in srgb,var(--warn) 24%,transparent)}100%{background:transparent}}
+.g-badge.is-warn{background:color-mix(in srgb,var(--warn) 18%,transparent);border-color:color-mix(in srgb,var(--warn) 45%,transparent);color:var(--warn)}
+.g-wrap{display:flex;flex-direction:column;gap:12px;--sc:var(--err)}
+.g-hero{--hc:var(--err);display:flex;align-items:center;gap:12px;padding:14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--hc) 38%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--hc) 13%,var(--bar)),var(--bar) 70%)}
+.g-hero.is-warn{--hc:var(--warn)}.g-hero.is-ok{--hc:var(--type)}
+.g-hero-ic{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:12px;background:color-mix(in srgb,var(--hc) 18%,transparent);color:var(--hc)}
+.g-hero-ic svg{width:22px;height:22px}
+.g-hero-b{min-width:0;flex:1}
+.g-hero-t{font-size:1.08em;font-weight:700;line-height:1.3}
+.g-hero-s{margin-top:2px;font-size:.88em;color:var(--mut)}
+.g-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.g-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:.8em;font-weight:650;background:color-mix(in srgb,var(--pc,var(--mut)) 15%,transparent);color:var(--pc,var(--mut));border:1px solid color-mix(in srgb,var(--pc,var(--mut)) 35%,transparent)}
+.g-pill.e{--pc:var(--err)}.g-pill.w{--pc:var(--warn)}.g-pill.f{--pc:var(--type)}
+.g-ai{border:1px solid var(--line);border-radius:12px;background:var(--bar);overflow:hidden}
+.g-ai-h{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:.8em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fn);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--accent) 7%,var(--bar))}
+.g-ai-h svg{width:15px;height:15px}
+.g-ai-h em{margin-left:auto;font-style:normal;text-transform:none;letter-spacing:0;font-weight:500;color:var(--mut)}
+.g-ai-b{padding:12px 14px;font-size:.93em;line-height:1.6}
+.g-ai-b p{margin:0}
+.g-ai-b code,.g-sec code,.g-learn code{font:12.5px "JetBrains Mono",Consolas,Menlo,monospace;padding:1px 5px;border-radius:4px;background:var(--bg);border:1px solid var(--line)}
+.g-ins{display:flex;flex-direction:column;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.g-ins li{position:relative;padding:7px 10px 7px 26px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:.92em;line-height:1.5;overflow-wrap:anywhere}
+.g-ins li::before{content:"";position:absolute;left:11px;top:1.05em;width:6px;height:6px;border-radius:50%;background:var(--fn)}
+.g-plan-h{padding:10px 14px 4px;font-size:.78em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.g-plan{display:flex;flex-direction:column;gap:2px;margin:0;padding:0 8px 8px;list-style:none;counter-reset:gp}
+.g-plan button{display:flex;align-items:center;gap:10px;width:100%;justify-content:flex-start;text-align:left;padding:7px 8px;border-radius:8px;font-size:.92em;counter-increment:gp}
+.g-plan button::before{content:counter(gp);display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--fn);font-size:.82em;font-weight:700}
+.g-plan button.done::before{content:"✓";background:color-mix(in srgb,var(--type) 20%,transparent);color:var(--type)}
+.g-plan button.done span{text-decoration:line-through;opacity:.6}
+.g-plan b{margin-left:auto;flex:none;font-weight:600;font-size:.84em;color:var(--mut)}
+.g-note{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--type) 40%,var(--line));background:color-mix(in srgb,var(--type) 10%,var(--bar));font-size:.92em}
+.g-note span{flex:1;min-width:160px}
+.g-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;position:sticky;top:-14px;z-index:3;margin:0 -4px;padding:8px 4px;background:var(--pane)}
+.g-seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.g-seg button{border-radius:0;padding:5px 11px;font-size:.86em;font-weight:600;color:var(--mut)}
+.g-seg button+button{border-left:1px solid var(--line)}
+.g-seg button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--text)}
+.g-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bar);color:var(--text);font-size:.86em;font-weight:600;cursor:pointer;white-space:nowrap}
+.g-btn:hover{background:color-mix(in srgb,var(--accent) 12%,var(--bar))}
+.g-btn svg{width:15px;height:15px}
+.g-btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.g-btn.pri:hover{filter:brightness(1.1)}
+.g-btn:disabled{opacity:.55;cursor:default}
+.g-btn.sm{padding:4px 10px;font-size:.82em}
+.g-list{display:flex;flex-direction:column;gap:10px}
+.g-card{--sc:var(--err);border:1px solid var(--line);border-radius:12px;background:var(--bar);overflow:hidden;box-shadow:inset 3px 0 var(--sc)}
+.g-card.sev-warn{--sc:var(--warn)}
+.g-card.is-cascade{opacity:.88}
+.g-card.is-applied{--sc:var(--type)}
+.g-card-h{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px 11px 15px;border-radius:0;text-align:left;justify-content:flex-start}
+.g-card-h:hover{background:color-mix(in srgb,var(--sc) 7%,transparent)}
+.g-ic{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,var(--sc) 16%,transparent);color:var(--sc)}
+.g-ic svg{width:16px;height:16px}
+.g-ct{min-width:0;flex:1;display:flex;flex-direction:column;gap:5px}
+.g-title{font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.g-meta{display:flex;flex-wrap:wrap;gap:5px}
+.g-chip{padding:1px 8px;border-radius:99px;font-size:.74em;font-weight:650;border:1px solid var(--line);color:var(--mut);background:var(--bg)}
+.g-chip.c-high{color:var(--type);border-color:color-mix(in srgb,var(--type) 40%,var(--line))}
+.g-chip.c-low{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}
+.g-chip.casc{color:var(--fn);border-color:color-mix(in srgb,var(--fn) 40%,var(--line))}
+.g-chip.done{color:var(--type);border-color:color-mix(in srgb,var(--type) 45%,var(--line))}
+.g-lnchip{flex:none;padding:3px 9px;border-radius:7px;background:var(--bg);border:1px solid var(--line);font:600 12px "JetBrains Mono",Consolas,Menlo,monospace;color:var(--sc)}
+.g-chev{flex:none;display:grid;place-items:center;color:var(--mut);transition:transform .18s}
+.g-card-h[aria-expanded=true] .g-chev{transform:rotate(180deg)}
+.g-card-b{padding:2px 15px 14px;display:flex;flex-direction:column;gap:12px;animation:gIn .18s ease-out}
+@keyframes gIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.g-frame{border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow-x:auto;font:12.5px/1.65 "JetBrains Mono",Consolas,Menlo,monospace}
+.g-r{display:flex;min-width:max-content}
+.g-n{flex:none;width:42px;padding:0 9px;text-align:right;color:var(--mut);user-select:none;background:color-mix(in srgb,var(--mut) 8%,transparent)}
+.g-t{padding:0 12px;white-space:pre;flex:1}
+.g-r.hit{background:color-mix(in srgb,var(--sc) 12%,transparent)}
+.g-r.hit .g-n{color:var(--sc);font-weight:700;box-shadow:inset 3px 0 var(--sc)}
+.g-r.rep .g-n{text-decoration:underline dotted}
+.g-r.gap{opacity:.6}
+.g-hl{text-decoration:underline wavy var(--sc);text-underline-offset:3px;background:color-mix(in srgb,var(--sc) 24%,transparent);border-radius:2px}
+.g-ghost{margin-left:1px;padding:0 4px;border:1px dashed var(--sc);border-radius:3px;color:var(--sc);font-weight:700}
+.g-s{display:flex;flex-direction:column;gap:6px}
+.g-s-h{font-size:.76em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.g-s p{margin:0;font-size:.93em;line-height:1.6}
+.g-sec{font-size:.93em;line-height:1.6}
+.g-quick{padding:9px 12px;border-radius:8px;background:color-mix(in srgb,var(--type) 11%,transparent);border:1px solid color-mix(in srgb,var(--type) 32%,transparent);font-size:.93em;line-height:1.55;min-width:0;overflow-wrap:anywhere}
+.g-steps{display:flex;flex-direction:column;gap:7px;margin:0;padding:0;list-style:none;counter-reset:gs}
+.g-steps li{display:flex;gap:10px;align-items:flex-start;font-size:.92em;line-height:1.55;counter-increment:gs}
+.g-steps li span{min-width:0;overflow-wrap:anywhere}
+.g-steps li::before{content:counter(gs);flex:none;display:grid;place-items:center;width:20px;height:20px;margin-top:1px;border-radius:50%;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--fn);font-size:.8em;font-weight:700}
+.g-fix{border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.g-fix-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line);font-size:.86em;font-weight:650}
+.g-fix-h>span{flex:1;min-width:120px}
+.g-diff{overflow-x:auto;font:12.5px/1.65 "JetBrains Mono",Consolas,Menlo,monospace}
+.g-dl{display:flex;gap:8px;padding:1px 10px;white-space:pre;min-width:max-content}
+.g-dl.del{background:color-mix(in srgb,var(--err) 11%,transparent)}
+.g-dl.add{background:color-mix(in srgb,var(--str) 13%,transparent)}
+.g-dl.ctx{opacity:.65}
+.g-dl b{font-weight:700;border-radius:2px}
+.g-dl.del b{background:color-mix(in srgb,var(--err) 32%,transparent)}
+.g-dl.add b{background:color-mix(in srgb,var(--str) 34%,transparent)}
+.g-sg{flex:none;width:10px;color:var(--mut);user-select:none}
+.g-rel{display:flex;flex-wrap:wrap;gap:6px}
+.g-rel .g-btn{font-weight:500}
+.g-learn{display:flex;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid color-mix(in srgb,var(--fn) 30%,var(--line));background:color-mix(in srgb,var(--fn) 8%,transparent);font-size:.9em;line-height:1.55;min-width:0;overflow-wrap:anywhere}
+.g-learn>div{min-width:0}
+.g-learn svg{flex:none;margin-top:2px;color:var(--fn);width:16px;height:16px}
+.g-tip{padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--warn) 11%,transparent);border:1px solid color-mix(in srgb,var(--warn) 32%,transparent);font-size:.9em;min-width:0;overflow-wrap:anywhere}
+.g-casc{padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--fn) 9%,transparent);border:1px solid color-mix(in srgb,var(--fn) 30%,transparent);font-size:.9em;min-width:0;overflow-wrap:anywhere}
+.g-act{display:flex;flex-wrap:wrap;gap:8px}
+.g-raw{border-top:1px dashed var(--line);padding-top:8px;font-size:.84em}
+.g-raw summary{cursor:pointer;color:var(--mut);font-weight:600;user-select:none}
+.g-raw pre{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font:12px/1.5 "JetBrains Mono",Consolas,Menlo,monospace;color:var(--mut);white-space:pre-wrap;overflow-wrap:anywhere}
+.g-empty{padding:18px;text-align:center;color:var(--mut)}
+@media(max-width:700px){
+  .g-hero{padding:12px}.g-hero-ic{width:36px;height:36px}
+  .g-card-h{padding:10px 8px 10px 12px;gap:8px}
+  .g-card-b{padding:2px 12px 12px}
+  .g-lnchip{padding:2px 7px;font-size:11px}
+  .g-bar{top:-10px}
+}
+@media(prefers-reduced-motion:reduce){.g-card-b{animation:none}.g-chev{transition:none}}
+.g-card{scroll-margin-top:56px}
+.cd-flash-err{background:color-mix(in srgb,var(--err) 26%,transparent)!important;transition:background .4s}
+.cd-flash-warn{background:color-mix(in srgb,var(--warn) 24%,transparent)!important;transition:background .4s}
 .err{color:var(--err)}.warn{color:var(--warn)}.ok{color:var(--type)}.go{cursor:pointer;text-decoration:underline}
 #menu{position:fixed;z-index:30;width:270px;overflow:auto;padding:6px;background:var(--bar);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px #0006}
 #menu>button{width:100%;justify-content:flex-start;gap:16px;padding:10px 12px;font-weight:600}
@@ -85,7 +213,7 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes slide{from{background-position:-70% 0}to{background-position:170% 0}}
 @keyframes shimmer{from{background-position:100% 0}to{background-position:0 0}}
-@media(prefers-reduced-motion:reduce){.spin,.bar,.skel i,#stop::before{animation-duration:4s}}
+@media(prefers-reduced-motion:reduce){.spin,.bar,.skel i,#stop::before,.g-pulse{animation-duration:4s}}
 #toast{position:fixed;z-index:50;left:50%;bottom:40px;transform:translateX(-50%);max-width:90vw;padding:9px 16px;border-radius:6px;background:var(--text);color:var(--bg);box-shadow:0 6px 20px #0005;text-align:center}
 .CodeMirror-dialog{padding:8px;font-family:system-ui,"Segoe UI",sans-serif}
 .CodeMirror-dialog input{width:14em;border:1px solid var(--line)}
@@ -100,6 +228,8 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
   /* compact header: every control stays on one row, tabs scroll in the space left */
   .head{height:44px;gap:2px;padding-right:4px}
   .head .tab{padding:0 12px}
+  #tGuide{padding:0 8px;gap:4px}
+  #tGuide .g-lbl{display:none}
   .tabbar{scroll-snap-type:x proximity;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
   .tabbar .tab{scroll-snap-align:start}
   .tab i{padding:12px 7px;margin-right:-6px}
@@ -111,17 +241,20 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
   .CodeMirror{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .CodeMirror textarea,input,select,#stdin{font-size:16px}
   .CodeMirror-linenumber{padding:0 4px 0 6px}
-  #out,#stdin{padding:10px 12px}
+  #out,#stdin,#guide{padding:10px 12px}
   #status{gap:10px;padding:2px 8px}
   #menu{width:min(270px,calc(100vw - 12px))}
   .field select,.field input{width:130px}
-  .CodeMirror-hints{max-width:92vw}
+  .CodeMirror-hints{max-width:92vw;max-height:min(200px,34dvh);padding:4px}
+  .CodeMirror-hint{padding:8px 12px;line-height:1.45}
   .CodeMirror-dialog{max-height:60%;overflow:auto}
   .CodeMirror-dialog input{width:8em}
 }
 @media(max-width:380px){
   #run span,#stop span{display:none}
   #run,#stop{padding:0 10px}
+  #tGuide{padding:0 6px;gap:3px}
+  .g-badge{min-width:17px;height:17px;padding:0 4px;font-size:10px}
 }
 @media(max-width:700px) and (max-height:480px){.head{height:40px}}
 </style>
@@ -147,6 +280,11 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
     <header class="head">
       <button id="tOut" class="tab on">Output</button>
       <button id="tIn" class="tab" title="Program input (stdin)">Input</button>
+      <button id="tGuide" class="tab" title="Human-friendly error guide" aria-label="Error Guide" hidden>
+        <svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.8 10.6c.5.4.8 1 .8 1.7V16h6v-.7c0-.7.3-1.3.8-1.7A6 6 0 0012 3zM12 1v1M4.2 4.2l.7.7M19.8 4.2l-.7.7M2 12h1M21 12h1"/></svg>
+        <span class="g-lbl">Error Guide</span>
+        <span id="gCount" class="g-badge">0</span>
+      </button>
       <span class="sp"></span>
       <button id="wipe" class="ico" title="Clear output" aria-label="Clear output" data-i="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3"></button>
       <button id="share" class="ico" title="Share code" aria-label="Share code" data-i="M18 3a3 3 0 100 6 3 3 0 000-6M6 9a3 3 0 100 6 3 3 0 000-6M18 15a3 3 0 100 6 3 3 0 000-6M8.6 10.6l6.8-3.2M8.6 13.4l6.8 3.2"></button>
@@ -154,6 +292,7 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
     </header>
     <pre id="out">Press Run (F9). If your program reads input, type it in the Input tab first.</pre>
     <textarea id="stdin" placeholder="Type all program input here, one value per line or space separated" hidden></textarea>
+    <div id="guide" hidden></div>
   </section>
 </main>
 
@@ -271,17 +410,81 @@ html:'<!DOCTYPE html>\n<html lang="en">\n<head>\n    <meta charset="UTF-8">\n   
 let docs=[],cur=0,size=15,timer,autoOn=true;
 
 /* autocomplete */
-const C_WORDS='auto break case char const continue default do double else enum extern float for goto if inline int long return short signed sizeof static struct switch typedef union unsigned void volatile while include define main NULL printf scanf fprintf sprintf snprintf fgets puts putchar getchar malloc calloc realloc free memset memcpy strlen strcpy strcmp'.split(' ');
-const WORDS={c:C_WORDS,cpp:C_WORDS.concat('bool class constexpr delete namespace new nullptr private protected public template this throw try catch typename using virtual override cin cout endl std string vector map set unordered_map pair queue stack priority_queue push_back emplace_back begin end size sort reverse find getline'.split(' '))};
+const C_WORDS=[...new Set('auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while include define ifdef ifndef endif elif pragma undef main bool true false size_t ptrdiff_t FILE EOF NULL stdin stdout stderr EXIT_SUCCESS EXIT_FAILURE INT_MAX INT_MIN UINT_MAX LONG_MAX LONG_MIN ULLONG_MAX LLONG_MAX LLONG_MIN CHAR_BIT DBL_MAX FLT_MAX M_PI int8_t uint8_t int16_t uint16_t int32_t uint32_t int64_t uint64_t time_t CLOCKS_PER_SEC printf scanf fprintf fscanf sprintf sscanf snprintf vprintf vsnprintf fgets fputs fgetc fputc puts putchar getchar fopen fclose fflush fread fwrite fseek ftell rewind perror remove rename malloc calloc realloc free exit abort atexit atoi atol atoll atof strtol strtoll strtoul strtod rand srand abs labs llabs qsort bsearch system getenv memset memcpy memmove memcmp memchr strlen strcpy strncpy strcat strncat strcmp strncmp strchr strrchr strstr strtok sqrt cbrt pow hypot sin cos tan asin acos atan atan2 ceil floor round trunc fabs fmod log log2 log10 exp exp2 isalpha isdigit isalnum isspace isupper islower isxdigit ispunct toupper tolower assert time clock difftime localtime strftime'.split(' '))];
+const WORDS={c:C_WORDS,cpp:[...new Set(C_WORDS.concat('alignas alignof and bitand bitor compl class constexpr consteval constinit decltype delete explicit export final friend mutable namespace new noexcept not operator or override private protected public requires concept static_assert template this thread_local throw try catch typename using virtual xor nullptr static_cast dynamic_cast const_cast reinterpret_cast cin cout cerr clog endl std string string_view span vector array deque list forward_list map multimap set multiset unordered_map unordered_multimap unordered_set unordered_multiset pair make_pair tuple make_tuple tie get optional nullopt variant any queue priority_queue stack bitset unique_ptr shared_ptr weak_ptr make_unique make_shared move forward swap stringstream istringstream ostringstream fstream ifstream ofstream iomanip setprecision setw setfill fixed scientific boolalpha noskipws ws push_back emplace_back push_front pop_front pop_back insert emplace erase clear empty resize reserve capacity shrink_to_fit front back at data top pop push begin end rbegin rend cbegin cend size sort reverse find find_if count count_if accumulate iota partial_sum gcd lcm lower_bound upper_bound equal_range binary_search next_permutation prev_permutation min max minmax min_element max_element clamp fill fill_n any_of all_of none_of replace unique distance advance next prev getline to_string stoi stol stoll stoul stoull stof stod stold substr npos append compare first second'.split(' ')))]};
+const C_HEADERS='stdio.h stdlib.h string.h math.h ctype.h stdbool.h stdint.h limits.h time.h assert.h errno.h float.h stddef.h stdarg.h signal.h setjmp.h locale.h inttypes.h wchar.h wctype.h complex.h fenv.h tgmath.h'.split(' ');
+const CPP_HEADERS=[...new Set('iostream vector string algorithm map set unordered_map unordered_set queue stack deque list forward_list array tuple utility memory functional numeric cmath cstdio cstdlib cstring cstdint climits cctype cassert ctime cfloat cstddef sstream fstream iomanip ios istream ostream streambuf bitset regex chrono random thread mutex atomic condition_variable future optional variant any string_view span ranges concepts format filesystem exception stdexcept type_traits initializer_list iterator bits/stdc++.h'.split(' ').concat(C_HEADERS))];
+
+const effectiveLang=()=>{const d=tab();if(!d)return 'text';d.lang=langOf(d);return d.lang};
+function extractDocWords(text,lang){
+  let clean=text;
+  if(lang==='c'||lang==='cpp'){
+    clean=clean
+      .replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,' ')
+      .replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,' ')
+      .replace(/^\s*#\s*include\s*(?:<[^>]*>|"[^"]*")/gm,' ');
+  }else if(lang==='html'){
+    clean=clean
+      .replace(/<!--[\s\S]*?-->/g,' ')
+      .replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,' ')
+      .replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/g,' ');
+  }
+  return clean.match(/\b[A-Za-z_]\w+\b/g)||[];
+}
+function includeHint(editor){
+  const at=editor.getCursor(),line=editor.getLine(at.line),before=line.slice(0,at.ch);
+  const m=before.match(/^\s*#\s*include\s*<([^<>"]*)$/);
+  if(!m)return {list:[],from:at,to:at};
+  const typed=m[1],low=typed.toLowerCase(),startCh=at.ch-typed.length;
+  const pool=effectiveLang()==='c'?C_HEADERS:CPP_HEADERS;
+  const hasClose=line[at.ch]==='>';
+  const found=pool
+    .filter(h=>h!==typed&&h.toLowerCase().startsWith(low))
+    .sort((a,b)=>(a.startsWith(typed)?0:1)-(b.startsWith(typed)?0:1)||a.length-b.length||a.localeCompare(b))
+    .slice(0,30)
+    .map(h=>({text:hasClose?h:h+'>',displayText:h}));
+  return {list:found,from:CodeMirror.Pos(at.line,startCh),to:at};
+}
 function wordHint(editor){
-  const at=editor.getCursor(),line=editor.getLine(at.line);
+  const k=effectiveLang(),at=editor.getCursor(),line=editor.getLine(at.line);
   let s=at.ch;while(s&&/\w/.test(line[s-1]))s--;
-  const typed=line.slice(s,at.ch),kw=WORDS[tab().lang]||[];
-  const all=new Set([...kw,...(editor.getValue().match(/\b[A-Za-z_]\w{2,}/g)||[])]);
-  const found=kw.includes(typed)?[]:[...all].filter(w=>w!==typed&&w.startsWith(typed)).sort().slice(0,30);
+  const typed=line.slice(s,at.ch);
+  if(!typed)return {list:[],from:CodeMirror.Pos(at.line,s),to:at};
+  const low=typed.toLowerCase(),kwSet=new Set(WORDS[k]||[]),docSet=new Set(extractDocWords(editor.getValue(),k));
+  const all=new Set([...kwSet,...docSet]);
+  const found=[...all]
+    .filter(w=>w!==typed&&w.toLowerCase().startsWith(low))
+    .sort((a,b)=>(a.startsWith(typed)?0:1)-(b.startsWith(typed)?0:1)||a.length-b.length||(docSet.has(a)?0:1)-(docSet.has(b)?0:1)||a.localeCompare(b))
+    .slice(0,30);
   return {list:found,from:CodeMirror.Pos(at.line,s),to:at};
 }
-const suggest=editor=>editor.showHint({hint:tab().lang==='html'?CodeMirror.hint.html:wordHint,completeSingle:false});
+const isHtmlXmlContext=(editor,at)=>{const m=editor.getModeAt?editor.getModeAt(at):null;return !m||m.name==='xml'||m.name==='htmlmixed'};
+function canTriggerHtmlHint(editor,at,before){
+  if(!isHtmlXmlContext(editor,at))return false;
+  const tok=editor.getTokenTypeAt(at)||'';
+  if(/comment|string/.test(tok))return false;
+  if(/<!--(?![\s\S]*-->)/.test(before))return false;
+  const openIdx=before.lastIndexOf('<');
+  if(openIdx<0||before.indexOf('>',openIdx)!==-1)return false;
+  const inside=before.slice(openIdx);
+  let q='';
+  for(let i=0;i<inside.length;i++){
+    const ch=inside[i];
+    if(q){if(ch===q)q=''}
+    else if(ch==='"'||ch==="'")q=ch;
+  }
+  if(q)return false;
+  return /^<\/?[\w-]*$/.test(inside)||/^<\w[\w:-]*(?:\s+[\w:-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*\s+[a-zA-Z_:][\w:-]*$/.test(inside);
+}
+function suggest(editor){
+  const k=effectiveLang();
+  if(cm.getOption('mode')!==L[k][1])cm.setOption('mode',L[k][1]);
+  const at=editor.getCursor(),before=editor.getLine(at.line).slice(0,at.ch);
+  let hintFn=wordHint;
+  if((k==='c'||k==='cpp'||k==='text')&&/^\s*#\s*include\s*<[^<>"]*$/.test(before))hintFn=includeHint;
+  else if(k==='html'&&isHtmlXmlContext(editor,at))hintFn=CodeMirror.hint.html;
+  editor.showHint({hint:hintFn,completeSingle:false,closeOnUnfocus:false});
+}
 
 const cm=CodeMirror($('edit'),{
   lineNumbers:true,
@@ -304,19 +507,35 @@ const cm=CodeMirror($('edit'),{
     'Shift-Tab':'indentLess'
   }
 });
+const closeHints=()=>{if(cm.state.completionActive)cm.state.completionActive.close()};
 CodeMirror.commands.save=()=>download();
 cm.on('inputRead',(editor,change)=>{
   if(!autoOn||editor.state.completionActive||change.origin!=='+input')return;
-  const k=tab().lang,at=editor.getCursor(),before=editor.getLine(at.line).slice(0,at.ch);
-  if(k==='html'){if(/<\/?[\w-]*$|<\w[^<>]*\s[a-z-]+$/i.test(before))suggest(editor)}
-  else if(WORDS[k]&&/(^|\W)[A-Za-z_]\w+$/.test(before)&&!/string|comment/.test(editor.getTokenTypeAt(at)||''))suggest(editor);
+  const k=effectiveLang();
+  if(cm.getOption('mode')!==L[k][1])cm.setOption('mode',L[k][1]);
+  const at=editor.getCursor(),before=editor.getLine(at.line).slice(0,at.ch);
+  if((k==='c'||k==='cpp'||k==='text')&&/^\s*#\s*include\s*<[^<>"]*$/.test(before)){suggest(editor);return}
+  if(k==='html'){
+    if(isHtmlXmlContext(editor,at)){if(canTriggerHtmlHint(editor,at,before))suggest(editor)}
+    else if(/(^|\W)[A-Za-z_]\w*$/.test(before)&&!/string|comment/.test(editor.getTokenTypeAt(at)||''))suggest(editor);
+  }
+  else if(/(^|\W)[A-Za-z_]\w*$/.test(before)&&!/string|comment/.test(editor.getTokenTypeAt(at)||''))suggest(editor);
 });
 
 const tab=()=>docs[cur];
-const mk=(code='',name='')=>({doc:CodeMirror.Doc(code),name,forced:'',lang:'text',stdin:'',backup:''});
+const mk=(code='',name='')=>({doc:CodeMirror.Doc(code),name,forced:'',lang:'text',stdin:'',backup:'',guideData:null});
 const ALIAS={h:'c',hpp:'cpp',hh:'cpp',cc:'cpp',cxx:'cpp',htm:'html'};
 const extLang=n=>{const x=n.includes('.')?n.trim().split('.').pop().toLowerCase():'';return ALIAS[x]||{c:'c',cpp:'cpp',html:'html'}[x]||''};
 const langOf=d=>d.forced||extLang(d.name)||detect(d.doc.getValue());
+
+function resetGuide(keepPanel){
+  if(tab())tab().guideData=null;
+  $('tGuide').hidden=true;
+  $('tGuide').classList.remove('g-pulse');
+  $('gCount').textContent='0';
+  $('guide').replaceChildren();
+  if(!keepPanel&&!$('guide').hidden)panel('out');
+}
 
 function save(){if(!tab())return;tab().stdin=$('stdin').value;try{localStorage.setItem('cd-tabs',JSON.stringify(docs.map(d=>({code:d.doc.getValue(),name:d.name,forced:d.forced,stdin:d.stdin,backup:d.backup}))));localStorage.setItem('cd-cur',cur)}catch(e){}}
 function draw(){$('tabs').replaceChildren(...docs.map((d,i)=>{const b=document.createElement('button'),x=document.createElement('i');b.className=i===cur?'tab on':'tab';b.textContent=d.name||L[d.lang][2];
@@ -334,9 +553,9 @@ function fill(){const w=L[tab().lang][3],s=$('cc');$('ccRow').hidden=!w;if(!w)re
   const names=found(w).map(x=>x.name),key=w+names.length;if(s.dataset.w===key)return;s.dataset.w=key;
   let saved='';try{saved=localStorage.getItem('cd-cc-'+w)||''}catch(e){}
   s.replaceChildren(new Option('Auto (fastest)',''),...names.map(n=>new Option(n)));s.value=names.includes(saved)?saved:''}
-function show(i){save();cur=i;cm.swapDoc(tab().doc);$('stdin').value=tab().stdin;refresh();save();cm.focus()}
-function add(code,name){stopActive();$('out').textContent='';save();docs.push(mk(code,name));cur=docs.length-1;cm.swapDoc(tab().doc);$('stdin').value='';refresh();save()}
-function close(i){if(docs[i].doc.getValue()&&!confirm('Close this tab? Its code will be removed.'))return;const closingActive=i===cur;save();docs.splice(i,1);if(!docs.length)docs=[mk()];if(i<cur)cur--;cur=Math.min(cur,docs.length-1);if(closingActive){stopActive();$('out').textContent=''}cm.swapDoc(tab().doc);$('stdin').value=tab().stdin;refresh();save()}
+function show(i){closeHints();save();cur=i;cm.swapDoc(tab().doc);$('stdin').value=tab().stdin;panel('out');if(tab().guideData)mountGuide(tab().guideData,false);else resetGuide(true);refresh();save();cm.focus()}
+function add(code,name){closeHints();stopActive();$('out').textContent='';resetGuide();save();docs.push(mk(code,name));cur=docs.length-1;cm.swapDoc(tab().doc);$('stdin').value='';panel('out');refresh();save()}
+function close(i){if(docs[i].doc.getValue()&&!confirm('Close this tab? Its code will be removed.'))return;closeHints();const closingActive=i===cur;save();docs.splice(i,1);if(!docs.length)docs=[mk()];if(i<cur)cur--;cur=Math.min(cur,docs.length-1);if(closingActive){stopActive();$('out').textContent='';resetGuide()}cm.swapDoc(tab().doc);$('stdin').value=tab().stdin;panel('out');if(tab().guideData)mountGuide(tab().guideData,false);else resetGuide(true);refresh();save()}
 
 let previewUrl='';
 addEventListener('unload',()=>{if(previewUrl)URL.revokeObjectURL(previewUrl)});
@@ -518,17 +737,1420 @@ function hideLoader(){
 }
 function stopActive(){if(ctl){ctl.abort();ctl=null}hideLoader()}
 
-function panel(input){$('out').hidden=input;$('stdin').hidden=!input;$('tIn').classList.toggle('on',input);$('tOut').classList.toggle('on',!input)}
+function panel(view){
+  closeHints();
+  const m=view===true?'in':view===false?'out':(view||'out');
+  $('out').hidden=m!=='out';
+  $('stdin').hidden=m!=='in';
+  $('guide').hidden=m!=='guide';
+  $('tOut').classList.toggle('on',m==='out');
+  $('tIn').classList.toggle('on',m==='in');
+  $('tGuide').classList.toggle('on',m==='guide');
+}
 function print(text,cls){const e=document.createElement('div');e.textContent=text;e.className=cls||'';$('out').append(e);return e}
 
+/* ===== Human-Friendly C / C++ Error Guide 2.0 (rule-based smart analysis) ===== */
+const STD_HEADERS={
+  printf:'<stdio.h>',scanf:'<stdio.h>',fprintf:'<stdio.h>',fscanf:'<stdio.h>',sprintf:'<stdio.h>',snprintf:'<stdio.h>',
+  sscanf:'<stdio.h>',puts:'<stdio.h>',fgets:'<stdio.h>',fputs:'<stdio.h>',putchar:'<stdio.h>',getchar:'<stdio.h>',
+  fopen:'<stdio.h>',fclose:'<stdio.h>',fread:'<stdio.h>',fwrite:'<stdio.h>',FILE:'<stdio.h>',EOF:'<stdio.h>',perror:'<stdio.h>',
+  malloc:'<stdlib.h>',calloc:'<stdlib.h>',realloc:'<stdlib.h>',free:'<stdlib.h>',exit:'<stdlib.h>',abort:'<stdlib.h>',
+  atoi:'<stdlib.h>',atof:'<stdlib.h>',atol:'<stdlib.h>',strtol:'<stdlib.h>',strtod:'<stdlib.h>',rand:'<stdlib.h>',srand:'<stdlib.h>',
+  abs:'<stdlib.h>',labs:'<stdlib.h>',qsort:'<stdlib.h>',bsearch:'<stdlib.h>',EXIT_SUCCESS:'<stdlib.h>',EXIT_FAILURE:'<stdlib.h>',
+  strlen:'<string.h>',strcpy:'<string.h>',strncpy:'<string.h>',strcat:'<string.h>',strncat:'<string.h>',
+  strcmp:'<string.h>',strncmp:'<string.h>',strchr:'<string.h>',strstr:'<string.h>',strtok:'<string.h>',
+  memset:'<string.h>',memcpy:'<string.h>',memmove:'<string.h>',memcmp:'<string.h>',
+  sqrt:'<math.h>',pow:'<math.h>',sin:'<math.h>',cos:'<math.h>',tan:'<math.h>',asin:'<math.h>',acos:'<math.h>',atan:'<math.h>',atan2:'<math.h>',
+  ceil:'<math.h>',floor:'<math.h>',round:'<math.h>',fabs:'<math.h>',fmod:'<math.h>',log:'<math.h>',log10:'<math.h>',exp:'<math.h>',hypot:'<math.h>',M_PI:'<math.h>',
+  isalpha:'<ctype.h>',isdigit:'<ctype.h>',isalnum:'<ctype.h>',isspace:'<ctype.h>',isupper:'<ctype.h>',islower:'<ctype.h>',toupper:'<ctype.h>',tolower:'<ctype.h>',ispunct:'<ctype.h>',
+  bool:'<stdbool.h>',true:'<stdbool.h>',false:'<stdbool.h>',
+  int8_t:'<stdint.h>',int16_t:'<stdint.h>',int32_t:'<stdint.h>',int64_t:'<stdint.h>',uint8_t:'<stdint.h>',uint16_t:'<stdint.h>',uint32_t:'<stdint.h>',uint64_t:'<stdint.h>',
+  INT_MAX:'<limits.h>',INT_MIN:'<limits.h>',LONG_MAX:'<limits.h>',LONG_MIN:'<limits.h>',LLONG_MAX:'<limits.h>',LLONG_MIN:'<limits.h>',
+  time:'<time.h>',clock:'<time.h>',difftime:'<time.h>',localtime:'<time.h>',strftime:'<time.h>',CLOCKS_PER_SEC:'<time.h>',
+  assert:'<assert.h>',
+  cout:'<iostream>',cin:'<iostream>',cerr:'<iostream>',clog:'<iostream>',endl:'<iostream>',
+  vector:'<vector>',string:'<string>',getline:'<string>',to_string:'<string>',stoi:'<string>',stoll:'<string>',stod:'<string>',
+  sort:'<algorithm>',reverse:'<algorithm>',max:'<algorithm>',min:'<algorithm>',swap:'<algorithm>',find:'<algorithm>',count:'<algorithm>',
+  binary_search:'<algorithm>',lower_bound:'<algorithm>',upper_bound:'<algorithm>',next_permutation:'<algorithm>',fill:'<algorithm>',
+  pair:'<utility>',make_pair:'<utility>',move:'<utility>',
+  map:'<map>',unordered_map:'<unordered_map>',set:'<set>',unordered_set:'<unordered_set>',
+  queue:'<queue>',priority_queue:'<queue>',stack:'<stack>',deque:'<deque>'
+};
+const CPP_STD_NAMES=new Set(['cout','cin','cerr','clog','endl','vector','string','getline','to_string','stoi','stoll','stod','sort','reverse','max','min','swap','find','count','binary_search','lower_bound','upper_bound','next_permutation','fill','pair','make_pair','move','map','unordered_map','set','unordered_set','queue','priority_queue','stack','deque']);
+
+function typeToFmt(rawType,isScanf){
+  const t=rawType.replace(/\b(?:const|volatile|restrict)\b/g,'').replace(/\s+/g,' ').trim();
+  const base=t.replace(/\*+$/,'').trim();
+  if(/char\s*\*/.test(t))return '%s';
+  if(/\*/.test(t)&&!isScanf)return '%p';
+  const k=isScanf?base:t;
+  if(/\bunsigned\s+long\s+long\b/.test(k))return '%llu';
+  if(/\blong\s+long\b/.test(k))return '%lld';
+  if(/\bunsigned\s+long\b/.test(k))return '%lu';
+  if(/\blong\s+double\b/.test(k))return '%Lf';
+  if(/\blong\b/.test(k))return '%ld';
+  if(/\bsize_t\b/.test(k))return '%zu';
+  if(/\bunsigned\b/.test(k))return '%u';
+  if(/\bdouble\b/.test(k))return isScanf?'%lf':'%f';
+  if(/\bfloat\b/.test(k))return '%f';
+  if(/\bchar\b/.test(k))return '%c';
+  if(/\b(?:int|short|bool|_Bool)\b/.test(k))return '%d';
+  return '';
+}
+
+function findPrevCodeLine(lines,fromLine){
+  for(let ln=fromLine-1;ln>=Math.max(1,fromLine-4);ln--){
+    const raw=lines[ln-1]||'';
+    const clean=raw.replace(/\/\/.*$/,'').replace(/\/\*[\s\S]*?\*\//g,'').trim();
+    if(clean)return {line:ln,text:clean,raw};
+  }
+  return null;
+}
+
+function findUnclosedOpener(lines,upToLine,targetClose){
+  const match={')':'(','}':'{',']':'['}[targetClose];
+  if(!match)return null;
+  const stack=[];
+  const max=Math.min(lines.length,Math.max(1,upToLine));
+  let inBlock=false;
+  for(let i=0;i<max;i++){
+    const s=lines[i];
+    let inStr='';
+    for(let j=0;j<s.length;j++){
+      const c=s[j],n=s[j+1];
+      if(inBlock){if(c==='*'&&n==='/'){inBlock=false;j++}continue}
+      if(!inStr&&c==='/'&&n==='*'){inBlock=true;j++;continue}
+      if(!inStr&&c==='/'&&n==='/')break;
+      if(inStr){if(c==='\\'){j++;continue}if(c===inStr)inStr='';continue}
+      if(c==='"'||c==="'"){inStr=c;continue}
+      if(c==='('||c==='{'||c==='[')stack.push({ch:c,line:i+1});
+      else if(c===')'||c==='}'||c===']'){
+        const need={')':'(','}':'{',']':'['}[c];
+        for(let k=stack.length-1;k>=0;k--){if(stack[k].ch===need){stack.splice(k,1);break}}
+      }
+    }
+  }
+  for(let k=stack.length-1;k>=0;k--)if(stack[k].ch===match)return stack[k].line;
+  return null;
+}
+
+function parseCompilerLog(log){
+  const items=[];
+  let current=null,fnCtx='';
+  const locRx=/^(?:[^:\n]+[/\\])?[^:\n]+\.(?:c|cc|cpp|cxx|h|hh|hpp|hxx):(\d+):(?:(\d+):)?\s*(fatal error|error|warning|note):\s*(.+)$/;
+  const noteRx=/^.+?:(\d+):(?:(\d+):)?\s*note:\s*(.+)$/;
+  const fnRx=/In function [`'"]([^'"`]+)['"`]/;
+  const linkerRx=/(?:^|[/\\])ld:|undefined reference to|multiple definition of/;
+
+  for(const line of log.replace(/\r/g,'').split('\n')){
+    if(!line.trim())continue;
+    const fm=line.match(fnRx);
+    if(fm&&!locRx.test(line)){fnCtx=fm[1];continue}
+
+    const m=line.match(locRx);
+    if(m){
+      const sev=m[3]==='warning'?'warning':(m[3]==='note'?'note':'error');
+      const msg=m[4].trim();
+      if(sev==='note'){
+        if(current){
+          current.notes.push({line:+m[1],col:+(m[2]||1),msg});
+          const dym=msg.match(/did you mean ['"]([^'"]+)['"]/i);
+          if(dym&&!current.didYouMean)current.didYouMean=dym[1];
+          const inc=msg.match(/#include\s*(<[^>]+>|"[^"]+")/);
+          if(inc&&!current.suggestedHeader)current.suggestedHeader=inc[1];
+        }
+        continue;
+      }
+      const dym=msg.match(/did you mean ['"]([^'"]+)['"]/i);
+      current={
+        severity:sev,
+        line:+m[1],
+        col:+(m[2]||1),
+        message:msg,
+        fn:fnCtx,
+        notes:[],
+        didYouMean:dym?dym[1]:'',
+        suggestedHeader:'',
+        caretHint:''
+      };
+      items.push(current);
+      continue;
+    }
+
+    const nm=line.match(noteRx);
+    if(nm&&current){
+      const msg=nm[3].trim();
+      current.notes.push({line:+nm[1],col:+(nm[2]||1),msg});
+      const dym=msg.match(/did you mean ['"]([^'"]+)['"]/i);
+      if(dym&&!current.didYouMean)current.didYouMean=dym[1];
+      const inc=msg.match(/#include\s*(<[^>]+>|"[^"]+")/);
+      if(inc&&!current.suggestedHeader)current.suggestedHeader=inc[1];
+      continue;
+    }
+
+    if(current&&/^\s*\|\s*[^\s~^|]/.test(line)&&!/^\s*\d+\s*\|/.test(line)){
+      const hint=line.replace(/^\s*\|\s*/,'').trim();
+      if(hint&&!current.caretHint)current.caretHint=hint;
+      continue;
+    }
+
+    if(linkerRx.test(line)){
+      if(/ld returned \d+ exit status/.test(line)&&items.some(x=>x.isLinker))continue;
+      const uref=line.match(/undefined reference to [`'"]([^'"`]+)['"`]/);
+      const mdef=line.match(/multiple definition of [`'"]([^'"`]+)['"`]/);
+      if(uref||mdef){
+        current={
+          severity:'error',
+          line:0,
+          col:1,
+          message:uref?`undefined reference to '${uref[1]}'`:`multiple definition of '${mdef[1]}'`,
+          fn:fnCtx,
+          notes:[],
+          didYouMean:'',
+          suggestedHeader:'',
+          caretHint:'',
+          isLinker:true
+        };
+        items.push(current);
+      }
+    }
+  }
+
+  if(!items.length&&log.trim()){
+    for(const line of log.split('\n')){
+      const em=line.match(/\b(fatal error|error|warning):\s*(.+)$/i);
+      if(em){
+        items.push({
+          severity:/warning/i.test(em[1])?'warning':'error',
+          line:0,col:1,message:em[2].trim(),fn:fnCtx,notes:[],didYouMean:'',suggestedHeader:'',caretHint:''
+        });
+      }
+    }
+  }
+  return items;
+}
+
+function gHasHeader(code,hdr,lang){
+  if(!hdr)return false;
+  const clean=code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,m=>m.replace(/[^\n]/g,' '));
+  const bare=hdr.replace(/^[<"]|[>"]$/g,'').trim();
+  if(!bare)return false;
+  if(new RegExp('^\\s*#\\s*include\\s*[<"]\\s*'+gRx(bare)+'\\s*[>"]','m').test(clean))return true;
+  if(lang==='cpp'&&/^\s*#\s*include\s*<\s*bits\/stdc\+\+\.h\s*>/m.test(clean))return true;
+  return false;
+}
+
+function humanizeDiagnostic(d,lines,lang){
+  const msg=d.message;
+  const cleanMsg=msg.replace(/\s*\[-[^\]]+\]\s*$/,'').trim();
+  const getLine=n=>(n>=1&&n<=lines.length)?lines[n-1]:'';
+  const prev=d.line>1?findPrevCodeLine(lines,d.line):null;
+  const curSrc=getLine(d.line);
+
+  let title='Compiler Issue';
+  let why='';
+  let fix='';
+  let targetLine=d.line;
+  let targetCol=d.col||1;
+  let reportedLine=0;
+  let tip=d.didYouMean?`Did you mean "${d.didYouMean}"?`:(d.caretHint&&d.caretHint!==d.didYouMean?`Compiler suggestion: ${d.caretHint}`:'');
+
+  /* 1. Missing semicolon / comma (including previous-line root cause) */
+  let m=cleanMsg.match(/expected ['"](,|;|\)|\}|\])['"] before/);
+  if(m||/expected declaration or statement at end of input|expected ['"];['"] at end of input/.test(cleanMsg)){
+    const tok=m?m[1]:';';
+    if((tok===';'||tok===',')&&prev){
+      const p=prev.text;
+      const incomplete=!/[;{},:\\]$/.test(p)&&!/^#/.test(p)&&!/^(?:if|else|for|while|switch|do)\b/.test(p);
+      const looksLikeAssignOrCall=/=|\b(?:return|printf|scanf|cout|cin|int|long|float|double|char|bool|auto|string|vector)\b|\)\s*$/.test(p)&&!/^(?:if|for|while|switch)\s*\(/.test(p)&&!/^(?:int|void|float|double|char|long|bool|auto)\s+\w+\s*\([^;]*\)\s*$/.test(p);
+      if(incomplete&&looksLikeAssignOrCall){
+        targetLine=prev.line;
+        targetCol=prev.raw.length+1;
+        reportedLine=d.line;
+        title=`Missing Semicolon (${tok}) at End of Line ${prev.line}`;
+        why=`You forgot to put a <code>${tok}</code> at the end of <strong>Line ${prev.line}</strong>. Because C and C++ ignore line breaks, the compiler kept reading onto <strong>Line ${d.line}</strong> and got confused when the next statement started.`;
+        fix=`Add <code>${tok}</code> at the very end of <strong>Line ${prev.line}</strong>.`;
+      }
+    }
+    if(!why&&(tok===')'||tok==='}'||tok===']')){
+      const openLn=findUnclosedOpener(lines,d.line,tok);
+      title=`Missing Closing "${tok}"`;
+      why=openLn
+        ?`You opened a matching bracket on <strong>Line ${openLn}</strong>, and the compiler reached <strong>Line ${d.line}</strong> without finding its closing <code>${tok}</code>.`
+        :`The compiler expected a closing <code>${tok}</code> around <strong>Line ${d.line}</strong>, likely because an earlier bracket or parenthesis was never closed.`;
+      fix=openLn
+        ?`Check the block starting on <strong>Line ${openLn}</strong> and add the missing <code>${tok}</code> where it should close.`
+        :`Add the missing <code>${tok}</code> before the code shown on <strong>Line ${d.line}</strong>.`;
+    }
+    if(!why){
+      title=`Missing "${tok}" Before Token`;
+      why=`The compiler expected <code>${tok}</code> right before the highlighted spot on <strong>Line ${d.line}</strong>, usually because the previous statement or expression wasn't finished properly.`;
+      fix=`Insert <code>${tok}</code> in the right spot on <strong>Line ${d.line}</strong> (or at the end of the line right above it).`;
+    }
+  }
+
+  /* 2. Unterminated string, char, or comment */
+  else if(/missing terminating ['"]|unterminated (?:comment|string|character)/i.test(cleanMsg)){
+    title='Unclosed Quote or Comment';
+    why=`A string literal (<code>"..."</code>), character (<code>'...'</code>), or multi-line comment (<code>/* ... */</code>) started on <strong>Line ${d.line}</strong> was never closed.`;
+    fix=`Add the missing closing quote (<code>"</code> or <code>'</code>) or <code>*/</code> on <strong>Line ${d.line}</strong>.`;
+  }
+
+  /* 3. Undeclared identifier / implicit function / unknown type */
+  else if((m=cleanMsg.match(/['"]([^'"]+)['"] undeclared|['"]([^'"]+)['"] was not declared in this scope|implicit declaration of function ['"]([^'"]+)['"]|unknown type name ['"]([^'"]+)['"]|['"]([^'"]+)['"] does not name a type/))){
+    const id=m[1]||m[2]||m[3]||m[4]||m[5];
+    const hdr=d.suggestedHeader||STD_HEADERS[id]||'';
+    const fullCode=lines.join('\n');
+    const hasHdr=hdr?gHasHeader(fullCode,hdr,lang):false;
+    const missingHdr=hdr&&!hasHdr;
+    const isMissingStd=lang==='cpp'&&!missingHdr&&(CPP_STD_NAMES.has(id)||(d.didYouMean&&d.didYouMean==='std::'+id));
+    const declaredLater=lines.slice(d.line).some(l=>new RegExp(`\\b${gRx(id)}\\b`).test(l));
+    if(missingHdr){
+      title=`Missing Header ${hdr} for "${id}"`;
+      why=`You used <code>${escapeHtml(id)}</code>, which comes from the standard library header <code>${escapeHtml(hdr)}</code>, but that header isn't included at the top of your file${lang==='cpp'&&CPP_STD_NAMES.has(id)?' (or <code>std::</code> / <code>using namespace std;</code> is missing)':''}.`;
+      fix=`Add <code>#include ${escapeHtml(hdr)}</code> at the very top of your code${lang==='cpp'&&CPP_STD_NAMES.has(id)?', and make sure <code>using namespace std;</code> or <code>std::</code> is used':''}.`;
+      if(!tip)tip=`Required header: #include ${hdr}`;
+    }else if(isMissingStd){
+      title=`Missing "std::" Namespace for "${id}"`;
+      why=hdr
+        ?`You already included <code>${escapeHtml(hdr)}</code>, but in C++ <code>${escapeHtml(id)}</code> lives inside the <code>std</code> namespace, so the compiler doesn't see it without <code>std::</code> or <code>using namespace std;</code>.`
+        :`In C++, <code>${escapeHtml(id)}</code> lives inside the <code>std</code> namespace, so the compiler doesn't see it without <code>std::</code> or <code>using namespace std;</code>.`;
+      fix=`Prefix it with <code>std::${escapeHtml(id)}</code> on <strong>Line ${d.line}</strong>, or add <code>using namespace std;</code> below your <code>#include</code> lines.`;
+      if(!tip||tip.startsWith('Did you mean'))tip=`Use std::${id} or add using namespace std;`;
+    }else if(d.didYouMean){
+      title=`Possible Typo: "${id}"`;
+      why=`The compiler doesn't recognize <code>${escapeHtml(id)}</code> on <strong>Line ${d.line}</strong>. It looks like a spelling mistake for <code>${escapeHtml(d.didYouMean)}</code>, which is already declared in your program.`;
+      fix=`Rename <code>${escapeHtml(id)}</code> to <code>${escapeHtml(d.didYouMean)}</code> on <strong>Line ${d.line}</strong>.`;
+    }else if(declaredLater){
+      title=`"${id}" Used Before It Was Declared`;
+      why=`C and C++ read your file strictly from top to bottom. You used <code>${escapeHtml(id)}</code> on <strong>Line ${d.line}</strong> before declaring it later in the file.`;
+      fix=`Move the declaration (or function prototype) of <code>${escapeHtml(id)}</code> above <strong>Line ${d.line}</strong>.`;
+    }else{
+      const unquotedWord=new RegExp(`\\b(?:printf|scanf)\\s*\\(\\s*${gRx(id)}\\b`).test(curSrc);
+      title=`Unknown Name "${id}"`;
+      why=unquotedWord
+        ?`You passed <code>${escapeHtml(id)}</code> without double quotes inside <code>${escapeHtml(curSrc.trim())}</code>, so the compiler thinks <code>${escapeHtml(id)}</code> is a variable name instead of text.`
+        :`The compiler doesn't know what <code>${escapeHtml(id)}</code> is on <strong>Line ${d.line}</strong>. Either it hasn't been declared with a data type yet (like <code>int ${escapeHtml(id)};</code>), it was declared inside another <code>{ ... }</code> block, or its name is misspelled.`;
+      fix=unquotedWord
+        ?`Wrap <code>"${escapeHtml(id)}"</code> in double quotes if you meant to print text, or declare it as a variable first.`
+        :`Declare <code>${escapeHtml(id)}</code> with a type before <strong>Line ${d.line}</strong>, or check its spelling.`;
+    }
+  }
+
+  /* 4. printf / scanf format specifier mismatch & missing & in scanf */
+  else if((m=cleanMsg.match(/format ['"](%[^'"]+)['"] expects argument of type ['"]([^'"]+)['"], but argument (\d+) has type ['"]([^'"]+)['"]/))){
+    const [,spec,expType,argNum,actType]=m;
+    const isScanf=/\b[fs]?scanf\s*\(/.test(curSrc);
+    const missingAmp=isScanf&&/\*/.test(expType)&&!/\*/.test(actType);
+    if(missingAmp){
+      title=`Missing "&" Address Symbol in scanf`;
+      why=`<code>scanf</code> needs the memory address of your variable so it can save the user's input into it. On <strong>Line ${d.line}</strong>, argument ${argNum} passed the value (<code>${escapeHtml(actType)}</code>) instead of its address (<code>${escapeHtml(expType)}</code>).`;
+      fix=`Put an <code>&amp;</code> symbol right before variable #${argNum} inside <code>scanf</code> (for example: <code>scanf("${escapeHtml(spec)}", &amp;var)</code>).`;
+    }else{
+      const rightSpec=typeToFmt(actType,isScanf);
+      title=`Wrong Format Placeholder "${spec}"`;
+      why=`In your <code>${isScanf?'scanf':'printf'}</code> call on <strong>Line ${d.line}</strong>, placeholder <code>${escapeHtml(spec)}</code> expects <code>${escapeHtml(expType)}</code>, but argument ${argNum} is actually of type <code>${escapeHtml(actType)}</code>. Using the wrong placeholder prints garbage or crashes.`;
+      fix=rightSpec
+        ?`Change <code>${escapeHtml(spec)}</code> to <code>${escapeHtml(rightSpec)}</code> to match <code>${escapeHtml(actType)}</code>.`
+        :`Update <code>${escapeHtml(spec)}</code> (or cast the variable) so the format specifier matches <code>${escapeHtml(actType)}</code>.`;
+      if(rightSpec&&!tip)tip=`Use ${rightSpec} instead of ${spec}`;
+    }
+  }
+
+  /* 5. Too many / too few format arguments */
+  else if(/too (many|few) arguments for format/.test(cleanMsg)){
+    const dir=cleanMsg.includes('many')?'more variables than <code>%</code> placeholders':'fewer variables than <code>%</code> placeholders';
+    title='Format Placeholders Don’t Match Variables';
+    why=`In your format string on <strong>Line ${d.line}</strong>, you supplied ${dir}. Every <code>%d</code>, <code>%f</code>, <code>%s</code>, or <code>%c</code> needs exactly one matching variable.`;
+    fix=`Count the <code>%</code> placeholders inside the quotes on <strong>Line ${d.line}</strong> and make sure you pass the exact same number of variables after the comma.`;
+  }
+
+  /* 6. Assignment (=) instead of comparison (==) */
+  else if(/suggest parentheses around assignment used as truth value/.test(cleanMsg)){
+    title='Used "=" (Assign) Instead of "==" (Compare)';
+    why=`Inside the condition on <strong>Line ${d.line}</strong>, a single <code>=</code> assigns a value instead of checking if two things are equal. That almost always causes a logic bug.`;
+    fix=`Change <code>=</code> to <code>==</code> if you meant to compare values (or wrap the assignment in extra parentheses if intentional).`;
+  }
+
+  /* 7. Stray semicolon after if / for / while */
+  else if(/this ['"](?:if|for|while)['"] clause does not guard|empty body in an (?:if|for|while)-statement/.test(cleanMsg)){
+    title='Accidental Semicolon After Loop or "if"';
+    why=`There is a stray <code>;</code> right after your <code>if</code>, <code>for</code>, or <code>while</code> condition on <strong>Line ${d.line}</strong>. That semicolon ends the statement early, so the code block underneath runs every single time regardless of the condition.`;
+    fix=`Remove the semicolon <code>;</code> at the end of the <code>if</code> / <code>for</code> / <code>while</code> line.`;
+  }
+
+  /* 8. Missing header file */
+  else if((m=cleanMsg.match(/([^:\s]+):\s*No such file or directory/i))){
+    const hdr=m[1];
+    title=`Header File "${hdr}" Not Found`;
+    why=/conio\.h/.test(hdr)
+      ?`<code>&lt;conio.h&gt;</code> is an old DOS/Windows-only header and is not available on standard Linux GCC/Clang compilers.`
+      :`The compiler could not find the header <code>${escapeHtml(hdr)}</code> included on <strong>Line ${d.line}</strong>. The header name may be misspelled or unavailable in this environment.`;
+    fix=/conio\.h/.test(hdr)
+      ?`Remove <code>#include &lt;conio.h&gt;</code> and any calls like <code>getch()</code> or <code>clrscr()</code>.`
+      :`Check the spelling of <code>${escapeHtml(hdr)}</code> on <strong>Line ${d.line}</strong> and verify it is a standard ${lang==='cpp'?'C++':'C'} header.`;
+  }
+
+  /* 9. Incompatible types / invalid conversion */
+  else if(/incompatible types|invalid conversion from|cannot convert|incompatible pointer to integer|incompatible integer to pointer/.test(cleanMsg)){
+    title='Data Type Mismatch';
+    why=`On <strong>Line ${d.line}</strong>, you are assigning or passing a value whose data type doesn't match what the variable or function expects (for example, mixing text/pointers with numbers, or incompatible structs).`;
+    fix=`Make sure both sides on <strong>Line ${d.line}</strong> use compatible data types, or convert the value explicitly.`;
+  }
+
+  /* 10. Subscripted value is not an array or pointer */
+  else if(/subscripted value is neither array nor pointer|invalid types .* for array subscript/.test(cleanMsg)){
+    title='Invalid Array Indexing "[...]"';
+    why=`On <strong>Line ${d.line}</strong>, you used square brackets <code>[...]</code> on a variable that isn't an array, pointer, or indexable container.`;
+    fix=`Check that the variable before <code>[...]</code> was declared as an array (e.g., <code>int arr[10];</code>) or pointer.`;
+  }
+
+  /* 11. Non-void function missing return */
+  else if(/control reaches end of non-void function|return-statement with no value/.test(cleanMsg)){
+    title='Missing "return" Statement in Function';
+    why=`The function around <strong>Line ${d.line}</strong> is declared to return a value (such as <code>int</code> or <code>double</code>), but at least one execution path finishes without returning anything.`;
+    fix=`Add a <code>return</code> statement with a matching value before the closing <code>}</code> of the function, or change the function's return type to <code>void</code> if it shouldn't return anything.`;
+  }
+
+  /* 12. Too many / too few arguments to function */
+  else if(/too (many|few) arguments to function|no matching function for call to/.test(cleanMsg)){
+    title='Wrong Number or Type of Function Arguments';
+    why=`The function call on <strong>Line ${d.line}</strong> doesn't match the function's parameter list (either too many arguments, too few arguments, or wrong argument types).`;
+    fix=`Check the function's definition and pass the exact number and types of arguments it expects on <strong>Line ${d.line}</strong>.`;
+  }
+
+  /* 13. Redefinition / conflicting types */
+  else if(/redefinition of|redeclaration of|conflicting types for/.test(cleanMsg)){
+    const prevNote=d.notes.find(n=>/previous/.test(n.msg));
+    title='Duplicate Name or Conflicting Declaration';
+    why=`The variable or function on <strong>Line ${d.line}</strong> was already declared earlier${prevNote?` (on <strong>Line ${prevNote.line}</strong>)`:''} in the same scope.`;
+    fix=`Rename one of the duplicates or remove the repeated declaration on <strong>Line ${d.line}</strong>.`;
+  }
+
+  /* 14. Unused variable */
+  else if((m=cleanMsg.match(/unused variable ['"]([^'"]+)['"]|variable ['"]([^'"]+)['"] set but not used/))){
+    const v=m[1]||m[2];
+    title=`Unused Variable "${v}"`;
+    why=`You created the variable <code>${escapeHtml(v)}</code> on <strong>Line ${d.line}</strong>, but you never actually read or used its value anywhere. Sometimes this happens when you accidentally used a different spelling later.`;
+    fix=`If you don't need <code>${escapeHtml(v)}</code>, you can remove it to keep your code clean—or check if you misspelled its name elsewhere.`;
+  }
+
+  /* 15. Division by zero */
+  else if(/division by zero/.test(cleanMsg)){
+    title='Division by Zero';
+    why=`On <strong>Line ${d.line}</strong>, a number is being divided or modulo-divided by <code>0</code>, which is mathematically undefined and causes a crash.`;
+    fix=`Replace the <code>0</code> divisor on <strong>Line ${d.line}</strong> with a non-zero value.`;
+  }
+
+  /* 16. Linker errors (undefined reference / multiple definition) */
+  else if((m=cleanMsg.match(/undefined reference to [`'"]([^'"`]+)['"`]/))){
+    const sym=m[1];
+    const isMain=sym==='main';
+    title=isMain?'Missing "main()" Entry Function':`Function "${sym}" Declared But Never Defined`;
+    why=isMain
+      ?`Every C and C++ program must have a <code>main()</code> function where execution begins, and the linker couldn't find one (check if <code>main</code> was spelled wrong, like <code>mian</code>).`
+      :`You called or declared <code>${escapeHtml(sym)}</code>, so the compiler trusted it existed, but the linker couldn't find its actual <code>{ ... }</code> implementation anywhere in your code.`;
+    fix=isMain
+      ?`Add <code>int main(void) { ... return 0; }</code> (or fix the spelling of <code>main</code>).`
+      :`Write the full function body for <code>${escapeHtml(sym)}</code>, or check that the spelling and parameter types match its prototype.`;
+  }
+  else if((m=cleanMsg.match(/multiple definition of [`'"]([^'"`]+)['"`]/))){
+    title=`Multiple Definitions of "${m[1]}"`;
+    why=`The function or global variable <code>${escapeHtml(m[1])}</code> was defined more than once, so the linker doesn't know which copy to use.`;
+    fix=`Keep only one definition of <code>${escapeHtml(m[1])}</code> and remove or rename the duplicate.`;
+  }
+
+  /* 17. Smart plain-English fallback for any other diagnostic */
+  else{
+    const readable=cleanMsg
+      .replace(/^expected\b/i,'Expected')
+      .replace(/\blvalue\b/g,'assignable variable (lvalue)')
+      .replace(/\binitializer\b/g,'starting value');
+    title=d.severity==='warning'?'Compiler Warning':'Syntax or Type Issue';
+    why=`On <strong>Line ${d.line}</strong>${d.fn?` inside <code>${escapeHtml(d.fn)}()</code>`:''}, the compiler reported: <em>${escapeHtml(readable)}</em>.`;
+    fix=`Inspect <strong>Line ${d.line}</strong> around column ${targetCol} and fix the syntax or type mismatch described above.`;
+  }
+
+  return {
+    severity:d.severity,
+    title,
+    targetLine,
+    targetCol,
+    reportedLine,
+    codeLine:targetLine?getLine(targetLine):'',
+    tip,
+    why,
+    fix,
+    raw:cleanMsg,
+    notes:d.notes
+  };
+}
+
+/* ===== Error Guide 2.0: smart analysis engine (rule-based, runs fully in your browser) ===== */
+const G_ICON={
+  err:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>',
+  warn:'<svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>',
+  ok:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>',
+  spark:'<svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>',
+  pin:'<svg viewBox="0 0 24 24"><path d="M12 21s-6-5.2-6-10a6 6 0 0112 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg>',
+  chev:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+  copy:'<svg viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15V4h11"/></svg>',
+  wand:'<svg viewBox="0 0 24 24"><path d="M5 19L17 7M14 4l1-2 1 2 2 1-2 1-1 2-1-2-2-1zM18 12l.7-1.4.7 1.4 1.4.7-1.4.7-.7 1.4-.7-1.4-1.4-.7z"/></svg>',
+  play:'<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>',
+  book:'<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h13"/></svg>'
+};
+const gRx=s=>String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const gSafe=h=>String(h==null?'':h).replace(/<(?!\/?(?:strong|code|em|br)>)/g,'&lt;');
+const gC=s=>'<code>'+escapeHtml(s)+'</code>';
+const gPlain=h=>String(h||'').replace(/<br>/g,'\n').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
+const gLineAt=(s,i)=>s.slice(0,i).split('\n').length;
+function gStrip(code){return code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,m=>m.replace(/[^\n]/g,' '))}
+function gLev(a,b){
+  if(a===b)return 0;
+  let p=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    const q=[i];
+    for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+    p=q;
+  }
+  return p[b.length];
+}
+const G_KW=new Set('auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while include define main NULL true false bool class public private protected template typename namespace using new delete this nullptr virtual override try catch throw std string vector map set cin cout endl size_t'.split(' '));
+function gIdents(code){
+  const seen=new Map();
+  gStrip(code).split('\n').forEach((l,i)=>{
+    if(/^\s*#\s*include/.test(l))return;
+    for(const m of l.matchAll(/\b[A-Za-z_]\w*\b/g))if(!seen.has(m[0]))seen.set(m[0],i+1);
+  });
+  return seen;
+}
+/* closest spelling among the user's own names and the standard library names */
+function gNearest(id,code,onlyFuncs){
+  const lim=id.length<=4?1:2,low=id.toLowerCase();
+  let best=null;
+  const consider=(w,line,std)=>{
+    if(w===id||w.length<3||Math.abs(w.length-id.length)>lim)return;
+    const dist=gLev(low,w.toLowerCase());
+    if(dist<=lim&&(!best||dist<best.dist||(dist===best.dist&&!std&&best.std)))best={word:w,line,dist,std};
+  };
+  if(onlyFuncs){for(const f of gFuncs(code))consider(f.name,f.line,false);return best}
+  for(const [w,ln] of gIdents(code))if(!G_KW.has(w))consider(w,ln,false);
+  for(const w of Object.keys(STD_HEADERS))consider(w,0,true);
+  return best;
+}
+function gFuncs(code){
+  const s=gStrip(code),out=[],kw=new Set(['if','while','for','switch','catch','return','sizeof','else','do']),rx=/\b([A-Za-z_]\w*)\s*\(([^;{}()]*)\)\s*(?:const\s*)?(?:noexcept\s*)?\{/g;
+  let m;
+  while((m=rx.exec(s))){
+    if(kw.has(m[1]))continue;
+    const open=m.index+m[0].length-1;let depth=0,k=open;
+    for(;k<s.length;k++){if(s[k]==='{')depth++;else if(s[k]==='}'){depth--;if(!depth)break}}
+    out.push({name:m[1],params:m[2].trim(),line:gLineAt(s,m.index),endLine:gLineAt(s,k),body:s.slice(open+1,k)});
+  }
+  return out;
+}
+function gBlockFrom(s,idx){
+  const open=s.indexOf('{',idx);if(open<0)return '';
+  let depth=0,k=open;
+  for(;k<s.length;k++){if(s[k]==='{')depth++;else if(s[k]==='}'){depth--;if(!depth)break}}
+  return s.slice(open+1,k);
+}
+function gBalance(code){
+  const s=gStrip(code),cnt={'(':0,')':0,'{':0,'}':0,'[':0,']':0};
+  for(const ch of s)if(ch in cnt)cnt[ch]++;
+  const out=[];
+  for(const [o,c] of [['(',')'],['{','}'],['[',']']])if(cnt[o]!==cnt[c])out.push({o,c,no:cnt[o],nc:cnt[c]});
+  return out;
+}
+function gSplit(s){
+  const out=[];let depth=0,q='',cur='';
+  for(let i=0;i<s.length;i++){
+    const ch=s[i];
+    if(q){cur+=ch;if(ch==='\\')cur+=s[++i]||'';else if(ch===q)q='';continue}
+    if(ch==='"'||ch==="'"){q=ch;cur+=ch;continue}
+    if('([{'.includes(ch))depth++;else if(')]}'.includes(ch))depth--;
+    if(ch===','&&!depth){out.push(cur);cur=''}else cur+=ch;
+  }
+  out.push(cur);return out;
+}
+const G_SPEC=/%%|%[-+ #0]*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|h|ll|l|L|z|j|t)?[diouxXeEfFgGaAcspn]|%\[[^\]]*\]/g;
+function gCallInfo(line){
+  const m=line.match(/\b(printf|fprintf|sprintf|snprintf|scanf|fscanf|sscanf)\s*\(/);
+  if(!m)return null;
+  const open=m.index+m[0].length;let depth=1,k=open,q='';
+  for(;k<line.length;k++){
+    const ch=line[k];
+    if(q){if(ch==='\\')k++;else if(ch===q)q='';continue}
+    if(ch==='"'||ch==="'"){q=ch;continue}
+    if(ch==='(')depth++;else if(ch===')'){depth--;if(!depth)break}
+  }
+  if(depth)return null;
+  const args=gSplit(line.slice(open,k)),fi=args.findIndex(a=>/^\s*"/.test(a));
+  return {fn:m[1],start:open,end:k,args,fi,fmt:fi>=0?args[fi]:''};
+}
+const gSpecs=fmt=>[...fmt.matchAll(G_SPEC)].map(m=>m[0]).filter(x=>x!=='%%');
+function gFixAssign(line){
+  const i=line.search(/\b(?:if|while)\s*\(/);if(i<0)return null;
+  const open=line.indexOf('(',i);
+  let q='',depth=1;
+  for(let k=open+1;k<line.length;k++){
+    const ch=line[k];
+    if(q){
+      if(ch==='\\'){k++;continue}
+      if(ch===q)q='';
+      continue;
+    }
+    if(ch==='"'||ch==="'"){q=ch;continue}
+    if(ch==='/'&&line[k+1]==='/')break;
+    if(ch==='('){depth++;continue}
+    if(ch===')'){depth--;if(!depth)break;continue}
+    if(ch==='='&&line[k+1]!=='='&&!/[=!<>+\-*\/%&|^]/.test(line[k-1]||''))return line.slice(0,k)+'=='+line.slice(k+1);
+  }
+  return null;
+}
+function gQualifyStd(line,id,col){
+  if(!line||!id||/^\s*#/.test(line))return null;
+  const spans=[];
+  let inStr='',inBlock=false;
+  for(let i=0;i<line.length;i++){
+    const c=line[i],n=line[i+1];
+    if(inBlock){if(c==='*'&&n==='/'){inBlock=false;i++}continue}
+    if(!inStr&&c==='/'&&n==='*'){inBlock=true;i++;continue}
+    if(!inStr&&c==='/'&&n==='/')break;
+    if(inStr){if(c==='\\'){i++;continue}if(c===inStr)inStr='';continue}
+    if(c==='"'||c==="'"){inStr=c;continue}
+    spans.push(i);
+  }
+  const codeIdx=new Set(spans);
+  const isSafeAt=pos=>{
+    if(pos<0||line.slice(pos,pos+id.length)!==id)return false;
+    for(let k=pos;k<pos+id.length;k++)if(!codeIdx.has(k))return false;
+    if(pos>0&&/\w/.test(line[pos-1]))return false;
+    if(pos+id.length<line.length&&/\w/.test(line[pos+id.length]))return false;
+    const before=line.slice(0,pos).replace(/\s+$/,'');
+    if(/(?:::|\.|->)$/.test(before))return false;
+    return true;
+  };
+  if(typeof col==='number'&&isSafeAt(col))return line.slice(0,col)+'std::'+line.slice(col);
+  const rx=new RegExp('\\b'+gRx(id)+'\\b','g');
+  let m;
+  while((m=rx.exec(line))){
+    if(isSafeAt(m.index))return line.slice(0,m.index)+'std::'+line.slice(m.index);
+  }
+  return null;
+}
+function gAddSemi(line,tok){
+  const mm=line.match(/^(.*?)(\s*\/\/.*)?$/);
+  return mm[1].replace(/\s+$/,'')+tok+(mm[2]||'');
+}
+function gBuildCtx(c,lines){
+  c.ctx=[];const T=c.targetLine;
+  if(!T||T>lines.length)return;
+  const want=new Set();
+  for(const n of [T-1,T,T+1,c.reportedLine])if(n>=1&&n<=lines.length)want.add(n);
+  let prev=0;
+  for(const n of [...want].sort((a,b)=>a-b)){
+    if(prev&&n>prev+1)c.ctx.push({gap:true});
+    c.ctx.push({n,text:lines[n-1],hit:n===T,rep:n===c.reportedLine});
+    prev=n;
+  }
+  c.codeLine=lines[T-1]||'';
+}
+
+/* Extra knowledge base: message pattern -> plain-English diagnosis */
+const G_KB=[
+  [/expected expression/i,{cat:'Syntax',title:'An Expression Is Missing Here',why:'The compiler expected a value (a number, variable or function call) at this spot but found something else. Typical causes: two operators in a row, an empty argument like <code>f(a,,b)</code>, or a half-finished line.',fix:'Look at the highlighted spot and the line above it. Finish or remove the incomplete part.',steps:['Check for doubled operators such as <code>+ *</code> or doubled commas.','Make sure every operator has a value on both sides.','Look at the previous line: an unfinished statement there often causes this.'],learn:'An <em>expression</em> is anything that produces a value: <code>5</code>, <code>x + 1</code>, <code>max(a, b)</code>.'}],
+  [/expected (?:identifier|unqualified-id)/i,{cat:'Syntax',title:'A Name Was Expected Here',why:'The compiler expected a name (a variable, function or type) but found punctuation or a keyword. Common causes: an extra <code>}</code> or <code>;</code> outside a function, a statement written outside any function, or a keyword used as a variable name.',fix:'Check for an extra closing brace above this line and make sure statements live inside a function.',steps:['Count braces from the top of the file: does one <code>}</code> close a function too early?','Make sure no statement (like <code>x = 5;</code>) sits outside a function.','Do not use reserved words (<code>int</code>, <code>new</code>, <code>class</code>…) as names.'],learn:'In C and C++ only declarations may appear outside functions; executable statements must be inside <code>{ }</code> of a function.'}],
+  [/['"]else['"] without a previous ['"]if['"]/i,{cat:'Syntax',title:'"else" Without a Matching "if"',why:'An <code>else</code> appeared where the compiler could not connect it to an <code>if</code>. Usually there is a stray <code>;</code> after the <code>if (...)</code>, or the braces around the <code>if</code> body do not match.',fix:'Remove any <code>;</code> directly after the <code>if (...)</code> condition and check that the <code>if</code> block is closed before <code>else</code>.',steps:['Look at the line above <code>else</code>: is there a stray <code>;</code> after the condition?','Check that the <code>if</code> body has its closing <code>}</code> before <code>else</code>.'],learn:'<code>else</code> must directly follow the statement or block of its <code>if</code>.'}],
+  [/(?:break|continue) statement not within (?:a )?(?:loop|switch)/i,{cat:'Logic',title:'"break" / "continue" Outside a Loop',why:'<code>break</code> and <code>continue</code> only work inside a loop (or a <code>switch</code> for <code>break</code>). This one sits outside of any.',fix:'Move it inside the loop, or use <code>return</code> to leave a function.',steps:['Find the loop this statement belongs to and check the braces.','If you wanted to leave the function, use <code>return</code> instead.'],learn:'<code>break</code> leaves the nearest loop or switch; <code>continue</code> jumps to the next loop iteration.'}],
+  [/initializer element is not constant/i,{cat:'Declaration',title:'Global Variable Needs a Constant Value',why:'A variable declared outside every function can only start with a constant, not with a value computed from other variables or a function call.',fix:'Declare it without the computed value and assign it inside <code>main()</code> instead.',steps:['Change the global to <code>int x;</code> (or use a literal).','Assign the real value at the start of <code>main()</code>.'],learn:'Globals are initialised before the program starts, so their starting value must be known at compile time.'}],
+  [/invalid operands to binary|invalid operands of types/i,{cat:'Types',title:'Operator Used on Incompatible Types',why:'An operator (like <code>%</code>, <code>==</code> or <code>+</code>) was used with types it does not support. Examples: <code>%</code> on a <code>double</code>, comparing two C strings with <code>==</code>, or adding two pointers.',fix:'Use <code>fmod()</code> for decimals, <code>strcmp()</code> to compare C strings, and convert values to a common type first.',steps:['Check the type of each side of the operator.','For strings use <code>strcmp(a, b) == 0</code> instead of <code>a == b</code>.','For <code>%</code> on decimals include <code>&lt;math.h&gt;</code> and use <code>fmod</code>.'],learn:'The modulo operator <code>%</code> works on integers only.'}],
+  [/lvalue required as left operand of assignment|expression is not assignable|non-lvalue in assignment/i,{cat:'Syntax',title:'Cannot Assign to This',why:'The left side of <code>=</code> must be a variable (or array slot). Here it is something else, like a number, a calculation or a comparison.',fix:'Put the variable on the left: <code>x = 5;</code> not <code>5 = x;</code>. If you meant to compare, use <code>==</code>.',steps:['Look at what is on the left of <code>=</code> on this line.','If you wanted to compare, change <code>=</code> to <code>==</code>.'],learn:'An <em>lvalue</em> is something with a memory location you can store into, such as a variable.'}],
+  [/comparison of integer expressions of different signedness/i,{cat:'Types',title:'Mixing Signed and Unsigned Numbers',why:'You compare a signed number (like <code>int</code>) with an unsigned one (like <code>size_t</code> or <code>.size()</code>). A negative number would silently become a huge positive one.',fix:'Use the same kind on both sides: make the loop variable <code>size_t</code>, or cast one side.',steps:['Change the loop counter type to <code>size_t</code> if it only counts up from 0.','Or cast explicitly: <code>(int)v.size()</code>.'],learn:'Unsigned values cannot be negative, so comparing them with signed ones can give surprising results.'}],
+  [/['"]?([A-Za-z_]\w*)['"]? (?:is|may be) used uninitialized|may be used uninitialized/i,{cat:'Memory',title:'Variable Used Before It Has a Value',why:'This variable is read before anything was stored into it, so it holds random leftover memory. The program may work on one run and fail on the next.',fix:'Give the variable a starting value when you declare it, e.g. <code>int sum = 0;</code>.',steps:['Find where the variable is declared.','Add an initial value (<code>= 0</code>, <code>= NULL</code>, <code>= {0}</code>).','Check every path so the value is set before it is read.'],learn:'Local variables in C and C++ are <em>not</em> zeroed automatically.'}],
+  [/ignoring return value of ['"]?(scanf|fscanf|fgets|fread|system|getline)/i,{cat:'Logic',title:'Return Value Ignored',why:'Functions like <code>scanf</code> tell you whether they worked. Ignoring that means a failed read goes unnoticed and the variable keeps garbage.',fix:'Check it: <code>if (scanf("%d", &amp;n) != 1) return 1;</code>',steps:['Wrap the call in an <code>if</code> that checks the result.','For <code>scanf</code> compare the result with the number of values you expect.'],learn:'<code>scanf</code> returns how many values it successfully read (or EOF).'}],
+  [/unused parameter/i,{cat:'Style',title:'Unused Function Parameter',why:'A function receives a value that it never uses. Harmless, but often a sign of a typo or unfinished code.',fix:'Remove the parameter, use it, or comment out its name.',steps:['Check if you meant to use the parameter somewhere in the function.','Otherwise delete it (and from every call), or write <code>(void)name;</code>.'],learn:'Warnings are free code review: they highlight code that probably does not do what you intended.'}],
+  [/return type of ['"]main['"] is not ['"]int['"]/i,{cat:'Declaration',title:'main() Must Return int',why:'The C and C++ standards require <code>main</code> to return <code>int</code>. Declaring it as <code>void</code> is non-standard and fails on many compilers.',fix:'Write <code>int main()</code> and end it with <code>return 0;</code>.',steps:['Change <code>void main</code> to <code>int main</code>.','Add <code>return 0;</code> before the final <code>}</code>.'],learn:'The value returned by <code>main</code> is the exit code seen by the operating system: 0 means success.',fixer:(c,x)=>{const l=x.row(c.targetLine);if(/\bvoid\s+main\b/.test(l))return [{kind:'line',line:c.targetLine,before:l,after:l.replace(/\bvoid\s+main\b/,'int main'),label:'Change void main to int main'}]}}],
+  [/array subscript is above array bounds|array subscript .* is outside array bounds|out of bounds/i,{cat:'Memory',title:'Array Index Out of Range',why:'The index used here is beyond the end of the array. An array of size N has valid indices 0 to N-1; anything else reads or writes foreign memory.',fix:'Make the index smaller than the array size, or enlarge the array.',steps:['Find the array declaration and note its size N.','Check that every index stays between <code>0</code> and <code>N - 1</code>.','Watch for loops written with <code>&lt;=</code> instead of <code>&lt;</code>.'],learn:'C and C++ do not check array bounds for you: going out of range is undefined behaviour.'}],
+  [/variable-sized object may not be initialized|variable length array.*initializ/i,{cat:'Declaration',title:'Variable-Size Array Cannot Be Initialised',why:'The array size is not a compile-time constant, so you cannot write <code>= {0}</code> after it.',fix:'Use a constant size (<code>#define N 100</code>) or fill it with <code>memset</code> / a loop.',steps:['Use a constant such as <code>#define N 100</code> for the size.','Or fill the array in a loop after declaring it.'],learn:'Initialiser lists need a size known at compile time.'}],
+  [/expected declaration specifiers|expected ['"]=['"], ['"],['"], ['"];['"], ['"]asm['"] or ['"]__attribute__['"]/i,{cat:'Syntax',title:'Code Outside a Function',why:'A statement appears at file level (outside any function). Only declarations are allowed there.',fix:'Move the statement inside <code>main()</code> or another function, and check for an extra <code>}</code> above.',steps:['Look at the highlighted line: is it inside a function body?','Count braces above it: an extra <code>}</code> may have closed the function early.'],learn:'Executable statements such as <code>printf(...)</code> must be inside a function.'}],
+  [/missing binary operator before token/i,{cat:'Syntax',title:'Broken #if Condition',why:'A preprocessor condition (<code>#if</code>) contains something the preprocessor cannot evaluate, such as a missing operator.',fix:'Check the expression after <code>#if</code> for a missing <code>&amp;&amp;</code> / <code>||</code> or a misspelled macro.',steps:['Read the <code>#if</code> line slowly, token by token.','Make sure every macro in it is defined.'],learn:'<code>#if</code> is evaluated before compilation and only understands integer constants and macros.'}],
+  [/operation on .* may be undefined|unsequenced modification/i,{cat:'Logic',title:'Unpredictable Evaluation Order',why:'The same variable is changed more than once in a single expression, such as <code>i = i++ + ++i;</code>. The result depends on the compiler.',fix:'Split the expression into separate statements so each variable changes once.',steps:['Break the line into two or three simple statements.','Never modify a variable twice between two semicolons.'],learn:'C/C++ do not define the order in which parts of an expression are evaluated.'}],
+  [/defined but not used/i,{cat:'Style',title:'Function Defined but Never Used',why:'A <code>static</code> function exists in your file but nothing calls it.',fix:'Call it, or delete it to keep the code clean.',steps:['Search for the function name: is it ever called?','Delete it or add the missing call.'],learn:'Dead code makes programs harder to read.'}]
+];
+
+/* Turn a basic diagnostic card into a rich guide card (steps, fixes, insights, context) */
+function enrichCard(c,d,lines,lang,code){
+  const msg=c.raw||'',row=n=>(n>=1&&n<=lines.length)?lines[n-1]:'';
+  Object.assign(c,{category:'Compiler',confidence:'medium',steps:[],fixes:[],related:[],learn:'',insights:[],fn:d.fn||'',cascade:false,cascadeNote:'',ghost:'',mark:null,ctx:[],open:false,applied:false});
+  const T=c.targetLine,line=row(T);
+  const addFix=(label,after,ln,before)=>{ln=ln||T;before=before==null?row(ln):before;if(after!==before)c.fixes.push({kind:'line',line:ln,before,after,label})};
+  const addTop=(label,inc)=>{if(!gHasHeader(code,inc,lang))c.fixes.push({kind:'top',after:'#include '+inc,label,header:inc})};
+  const rel=(ln,label)=>{if(ln&&ln!==T&&!c.related.some(r=>r.line===ln))c.related.push({line:ln,label})};
+  for(const n of d.notes||[])if(n.line!==d.line)rel(n.line,/previous|first|declared|defined/i.test(n.msg)?'Previous '+(/defin/i.test(n.msg)?'definition':'declaration'):'Related note');
+  let m;
+
+  /* 1. missing ; , ) } ] */
+  if((m=msg.match(/expected ['"](,|;|\)|\}|\])['"] before/))||/expected declaration or statement at end of input|expected ['"];['"] at end of input/.test(msg)){
+    const tok=m?m[1]:';';
+    c.category='Syntax';
+    if((tok===';'||tok===',')&&c.reportedLine){
+      c.confidence='high';c.ghost=tok;
+      addFix('Add the missing '+tok+' at the end of line '+T,gAddSemi(line,tok));
+      c.steps=['Go to <strong>line '+T+'</strong> (the line <em>above</em> where the compiler complained).','Type <code>'+tok+'</code> at the very end of that statement.','Press Run again. If a new error appears on the next line, fix it the same way.'];
+      c.learn='C and C++ ignore line breaks: a statement only ends at <code>;</code>. When it is missing, the compiler keeps reading into the next line and reports the error there.';
+    }else if(tok===';'||tok===','){
+      c.steps=['Look at the highlighted spot on <strong>line '+T+'</strong> and the line right above it.','Add the missing <code>'+tok+'</code> where one statement ends.','Run again to check for follow-up errors.'];
+      c.learn='Every statement in C and C++ ends with <code>;</code>.';
+    }else{
+      c.confidence='medium';
+      const bal=gBalance(code).find(b=>b.c===tok);
+      if(bal){
+        const diff=Math.abs(bal.no-bal.nc);
+        c.insights.push('Bracket check: your code has <strong>'+bal.no+'</strong> “'+bal.o+'” but <strong>'+bal.nc+'</strong> “'+bal.c+'” — '+(bal.no>bal.nc?diff+' closing “'+bal.c+'” missing':diff+' extra “'+bal.c+'”')+'.');
+        if(bal.no>bal.nc)c.confidence='high';
+      }
+      c.steps=['Find the matching opening <code>'+({')':'(','}':'{',']':'['})[tok]+'</code> (the related location below, if shown).','Add the missing <code>'+tok+'</code> where that block, call or index should end.','Use the editor’s bracket highlight (click next to a bracket) to confirm pairs match.'];
+      c.learn='Every <code>(</code>, <code>{</code> and <code>[</code> needs a partner. Indenting your code consistently makes a missing bracket easy to spot.';
+    }
+  }
+  /* 2. unterminated string / char / comment */
+  else if(/missing terminating|unterminated (?:comment|string|character)/i.test(msg)){
+    c.category='Syntax';c.confidence='high';
+    const q=/'/.test(msg)&&!/"/.test(msg)?"'":'"';
+    const cnt=(line.match(new RegExp('(?:\\\\.|[^\\\\'+q+'])*?'+q,'g'))||[]).length;
+    if(!/comment/i.test(msg)&&line&&(line.split(q).length-1)%2===1){
+      const mm=line.match(/^(.*?)((?:\s*\))*\s*;?\s*)$/);
+      if(mm)addFix('Close the '+(q==='"'?'string':'character')+' with '+q,mm[1]+q+mm[2]);
+    }
+    c.steps=['Find the opening '+(/comment/i.test(msg)?'<code>/*</code>':'quote')+' on <strong>line '+T+'</strong>.','Add the matching '+(/comment/i.test(msg)?'<code>*/</code>':'closing quote')+'.','Text inside a string cannot span lines; end the string and start a new one if needed.'];
+    c.learn='Strings use double quotes <code>"text"</code>, single characters use single quotes <code>\'a\'</code>. Both must be closed on the same line.';
+  }
+  /* 3. undeclared names */
+  else if((m=msg.match(/['"]([^'"]+)['"] undeclared|['"]([^'"]+)['"] was not declared in this scope|implicit declaration of function ['"]([^'"]+)['"]|unknown type name ['"]([^'"]+)['"]|['"]([^'"]+)['"] does not name a type/))){
+    const id=m[1]||m[2]||m[3]||m[4]||m[5];
+    c.category='Declaration';
+    const hdr=d.suggestedHeader||STD_HEADERS[id]||'';
+    const hasHdr=hdr?gHasHeader(code,hdr,lang):false;
+    const missingHdr=hdr&&!hasHdr;
+    const isMissingStd=lang==='cpp'&&!missingHdr&&(CPP_STD_NAMES.has(id)||(d.didYouMean&&d.didYouMean==='std::'+id));
+    const isCall=new RegExp('\\b'+gRx(id)+'\\s*\\(').test(line);
+    if(missingHdr){
+      c.confidence='high';
+      addTop('Add #include '+hdr,hdr);
+      c.steps=['Scroll to the very top of your file.','Add <code>#include '+escapeHtml(hdr)+'</code> together with your other includes.'+(lang==='cpp'&&CPP_STD_NAMES.has(id)?' Then write <code>std::'+escapeHtml(id)+'</code> or add <code>using namespace std;</code>.':''),'Press Run again.'];
+      c.learn='A header file tells the compiler that functions like '+gC(id)+' exist. Without the <code>#include</code> the name is unknown.';
+    }else if(isMissingStd){
+      c.confidence='high';
+      const qualified=gQualifyStd(line,id,c.targetCol-1);
+      if(qualified)addFix('Qualify with std:: ('+id+' → std::'+id+')',qualified);
+      c.steps=['Add <code>std::</code> right before <code>'+escapeHtml(id)+'</code> on <strong>line '+T+'</strong> (e.g. <code>std::'+escapeHtml(id)+'</code>).','Or add <code>using namespace std;</code> near the top of your file after your <code>#include</code> directives.','Press Run again.'];
+      c.learn='C++ standard library names live in the <code>std</code> namespace. Even when '+(hdr?gC(hdr)+' is':'the header is')+' included, you must write <code>std::'+escapeHtml(id)+'</code> or <code>using namespace std;</code>.';
+    }else{
+      const near=d.didYouMean?{word:d.didYouMean,line:0,std:false,dist:1}:gNearest(id,code);
+      if(near){
+        c.confidence=d.didYouMean||near.dist===1?'high':'medium';
+        const col=c.targetCol-1;
+        let after=line;
+        if(line.slice(col,col+id.length)===id)after=line.slice(0,col)+near.word+line.slice(col+id.length);
+        else after=line.replace(new RegExp('\\b'+gRx(id)+'\\b'),near.word);
+        addFix('Rename '+id+' to '+near.word,after);
+        if(near.std&&STD_HEADERS[near.word])addTop('Add #include '+STD_HEADERS[near.word],STD_HEADERS[near.word]);
+        if(near.line)rel(near.line,'Where '+near.word+' appears');
+        c.title='Possible Typo: "'+id+'" → "'+near.word+'"';
+        c.why='The compiler does not know <code>'+escapeHtml(id)+'</code> on <strong>Line '+T+'</strong>. The closest known name is <code>'+escapeHtml(near.word)+'</code>'+(near.std?' (a standard library name)':near.line?' (used on line '+near.line+')':'')+', so this is most likely a spelling mistake.';
+        c.fix='Rename <code>'+escapeHtml(id)+'</code> to <code>'+escapeHtml(near.word)+'</code>.';
+        c.steps=['Compare <code>'+escapeHtml(id)+'</code> with <code>'+escapeHtml(near.word)+'</code> letter by letter.','Fix the spelling (names are case-sensitive: <code>Count</code> ≠ <code>count</code>).','Run again.'];
+        c.learn='C and C++ names are case-sensitive and must match exactly everywhere they are used.';
+      }else if(lines.slice(T).some(l=>new RegExp('\\b'+gRx(id)+'\\b').test(l))&&gFuncs(code).some(f=>f.name===id)){
+        c.confidence='high';
+        const f=gFuncs(code).find(f=>f.name===id);
+        rel(f.line,'Where '+id+'() is defined');
+        c.steps=['Add a prototype above <code>main()</code>: <code>'+escapeHtml(row(f.line).trim().replace(/\s*\{.*$/,''))+';</code>','Or move the whole function above the line that calls it.','Run again.'];
+        c.learn='The compiler reads top to bottom; a function must be declared before it is called, either by defining it earlier or with a prototype.';
+      }else if(!isCall&&/^[a-z_]\w*$/.test(id)&&lang!=='html'&&line){
+        c.confidence='low';
+        const indent=(line.match(/^\s*/)||[''])[0];
+        c.fixes.push({kind:'before',line:T,before:line,after:indent+'int '+id+' = 0;',label:'Declare '+id+' (adjust the type if needed)'});
+        c.steps=['Decide what type '+gC(id)+' should hold (<code>int</code>, <code>double</code>, <code>char</code>…).','Declare it <em>before</em> its first use, e.g. <code>int '+escapeHtml(id)+' = 0;</code>.','Make sure the declaration is in the same or an outer <code>{ }</code> block as the line that uses it.'];
+        c.learn='A variable must be declared with a type before use, and is only visible inside the <code>{ }</code> block where it was declared.';
+      }else{
+        c.confidence='low';
+        c.steps=['Check the spelling of <code>'+escapeHtml(id)+'</code>.','If it is your own function or variable, declare or define it before line '+T+'.','If it comes from the library, include the right header.'];
+      }
+    }
+  }
+  /* 4. printf / scanf format mismatch */
+  else if((m=msg.match(/format ['"](%[^'"]+)['"] expects argument of type ['"]([^'"]+)['"], but argument (\d+) has type ['"]([^'"]+)['"]/))){
+    c.category='Format';c.confidence='high';
+    const [,spec,expType,argNum,actType]=m,isScanf=/\b[fs]?scanf\s*\(/.test(line),ci=gCallInfo(line);
+    const missingAmp=isScanf&&/\*/.test(expType)&&!/\*/.test(actType);
+    if(ci&&ci.fi>=0){
+      if(missingAmp){
+        const idx=+argNum-1,args=ci.args.slice();
+        if(idx>ci.fi&&idx<args.length){
+          args[idx]=args[idx].replace(/^(\s*)/,'$1&');
+          addFix('Add & before argument '+(idx-ci.fi),line.slice(0,ci.start)+args.join(',')+line.slice(ci.end));
+        }
+        c.learn='<code>scanf</code> stores the input <em>into your variable</em>, so it needs the variable’s address (<code>&amp;x</code>). <code>printf</code> only reads the value, so it does not.';
+      }else{
+        const right=typeToFmt(actType,isScanf),phIdx=(+argNum-1)-ci.fi-1;
+        if(right&&phIdx>=0){
+          let k=-1;
+          const newFmt=ci.fmt.replace(G_SPEC,s=>{if(s==='%%')return s;k++;return k===phIdx?right:s});
+          const args=ci.args.slice();args[ci.fi]=newFmt;
+          addFix('Use '+right+' instead of '+spec,line.slice(0,ci.start)+args.join(',')+line.slice(ci.end));
+        }
+        c.learn='Each <code>%</code> placeholder must match the type of its value: <code>%d</code> int, <code>%f</code> float/double (<code>%lf</code> for double in scanf), <code>%c</code> char, <code>%s</code> string, <code>%lld</code> long long.';
+      }
+    }
+    c.steps=missingAmp
+      ?['Look at the <code>scanf</code> call on <strong>line '+T+'</strong>.','Put <code>&amp;</code> right before variable #'+(+argNum-1)+' (arrays and strings are the exception).','Run again and type your input in the Input tab.']
+      :['Find placeholder <code>'+escapeHtml(spec)+'</code> in the quotes on <strong>line '+T+'</strong>.','Replace it with the one that matches <code>'+escapeHtml(actType)+'</code>.','Run again.'];
+  }
+  /* 5. too many / too few format arguments */
+  else if(/too (?:many|few) arguments for format/.test(msg)){
+    c.category='Format';c.confidence='high';
+    const ci=gCallInfo(line);
+    if(ci&&ci.fi>=0){
+      const specs=gSpecs(ci.fmt).length,vals=ci.args.length-ci.fi-1;
+      c.insights.push('This call has <strong>'+specs+'</strong> placeholder'+(specs===1?'':'s')+' but <strong>'+vals+'</strong> value'+(vals===1?'':'s')+'.');
+    }
+    c.steps=['Count the <code>%d</code>, <code>%f</code>, <code>%s</code>… inside the quotes.','Count the values after the closing quote (separated by commas).','Make both numbers equal: add the missing value or remove the extra placeholder.'];
+    c.learn='<code>printf</code> pairs placeholders and values by position: first <code>%</code> ↔ first value, and so on.';
+  }
+  /* 6. = instead of == */
+  else if(/suggest parentheses around assignment used as truth value/.test(msg)){
+    c.category='Logic';c.confidence='high';
+    const fx=gFixAssign(line);if(fx)addFix('Compare with == instead of assigning with =',fx);
+    c.steps=['Find the single <code>=</code> inside the condition on <strong>line '+T+'</strong>.','Change it to <code>==</code> to compare.','If the assignment is intentional, wrap it in extra parentheses: <code>if ((x = f()))</code>.'];
+    c.learn='<code>=</code> <em>stores</em> a value, <code>==</code> <em>asks</em> whether two values are equal. Mixing them up is one of the most common bugs.';
+  }
+  /* 7. stray ; after if / for / while */
+  else if(/this ['"](?:if|for|while)['"] clause does not guard|empty body in an (?:if|for|while)-statement/.test(msg)){
+    c.category='Logic';c.confidence='high';
+    const fx=line.replace(/\b((?:if|for|while)\s*\(.*\))\s*;/,'$1');if(fx!==line)addFix('Remove the stray ;',fx);
+    c.steps=['Look at the end of the <code>if</code> / <code>for</code> / <code>while</code> line.','Delete the <code>;</code> directly after the closing <code>)</code>.','Run again and check that the block now depends on the condition.'];
+    c.learn='A lone <code>;</code> is an empty statement. It ends the <code>if</code>/loop immediately, so the following block always runs.';
+  }
+  /* 8. header not found */
+  else if((m=msg.match(/([^:\s]+):\s*No such file or directory/i))){
+    c.category='Declaration';c.confidence='high';
+    const hdr=m[1];
+    if(/conio\.h/.test(hdr)){
+      c.fixes.push({kind:'del',line:T,before:line,after:'',label:'Remove the conio.h include'});
+      c.steps=['Delete <code>#include &lt;conio.h&gt;</code>.','Replace <code>getch()</code> with <code>getchar()</code> and remove <code>clrscr()</code>.','Run again.'];
+      c.learn='<code>conio.h</code> is a legacy Windows-only header. Standard alternatives: <code>getchar()</code>, and <code>system("clear")</code> is better avoided.';
+    }else{
+      c.steps=['Check the spelling of <code>'+escapeHtml(hdr)+'</code>.','Use angle brackets for library headers: <code>#include &lt;stdio.h&gt;</code>.','Files of your own cannot be included here; paste their code into the editor instead.'];
+      c.learn='Online compilers only have the standard library. Local files such as <code>"myheader.h"</code> are not available.';
+    }
+  }
+  /* 9. incompatible types */
+  else if(/incompatible types|invalid conversion from|cannot convert|incompatible pointer to integer|incompatible integer to pointer|makes (?:pointer from integer|integer from pointer)/.test(msg)){
+    c.category='Types';
+    c.steps=['Read the compiler message below: it names the type it <em>found</em> and the type it <em>expected</em>.','Check the variable on the left and the value on the right of <code>=</code> (or the function parameter).','Change the variable’s type, convert the value with a cast such as <code>(int)x</code>, or fix the pointer level (<code>*</code> / <code>&amp;</code>).'];
+    c.learn='Every value has a type. Assigning between unrelated types (text ↔ number, pointer ↔ int) needs an explicit conversion, or means a bug.';
+  }
+  /* 10. bad subscript */
+  else if(/subscripted value is neither array nor pointer|invalid types .* for array subscript/.test(msg)){
+    c.category='Types';
+    c.steps=['Look at the name before <code>[ ]</code> on <strong>line '+T+'</strong>.','Check it was declared as an array (<code>int a[10];</code>) or pointer (<code>int *a;</code>).','If it is a plain <code>int</code>, remove the brackets.'];
+    c.learn='Square brackets only work on arrays, pointers and container types such as <code>vector</code>.';
+  }
+  /* 11. missing return */
+  else if(/control reaches end of non-void function|return-statement with no value/.test(msg)){
+    c.category='Logic';
+    const fns=gFuncs(code),f=(d.fn&&fns.find(x=>x.name===d.fn))||fns.find(x=>T&&x.line<=T&&x.endLine>=T);
+    if(f){
+      const ender=row(f.endLine),indent=(ender.match(/^\s*/)||[''])[0]+'    ';
+      c.confidence='medium';rel(f.line,'Function '+f.name+'()');
+      if(f.name==='main')c.fixes.push({kind:'before',line:f.endLine,before:ender,after:indent+'return 0;',label:'Add return 0; at the end of main'});
+    }
+    c.steps=['Find the function mentioned in the message.','Make sure <em>every</em> path (every <code>if</code>/<code>else</code>) ends with <code>return value;</code>.','Or change the return type to <code>void</code> if nothing should be returned.'];
+    c.learn='A function declared to return a value must return one on every path, otherwise the caller receives garbage.';
+  }
+  /* 12. wrong number of function arguments */
+  else if((m=msg.match(/too (many|few) arguments to function ['"]([^'"]+)['"]|no matching function for call to ['"]([^'"(]+)/))){
+    c.category='Types';
+    const name=(m[2]||m[3]||'').replace(/^.*::/,''),f=gFuncs(code).find(x=>x.name===name);
+    if(f){
+      c.confidence='high';rel(f.line,name+'() is defined here');
+      c.insights.push('Definition: '+gC(row(f.line).trim().replace(/\s*\{.*$/,''))+' takes <strong>'+(f.params&&f.params!=='void'?gSplit(f.params).length:0)+'</strong> parameter(s).');
+    }
+    c.steps=['Compare the call on <strong>line '+T+'</strong> with the function’s definition.','Pass exactly the same number of arguments, in the same order and with matching types.','Run again.'];
+    c.learn='A call must match the function’s parameter list in count, order and type.';
+  }
+  /* 13. redefinition */
+  else if(/redefinition of|redeclaration of|conflicting types for/.test(msg)){
+    c.category='Declaration';c.confidence='high';
+    c.steps=['Open the related location below: that is the first declaration.','Rename one of the two, or delete the duplicate.','If it is a variable inside nested braces, make sure each name is used once per scope.'];
+    c.learn='Within one scope each name can be declared only once.';
+  }
+  /* 14. unused variable */
+  else if((m=msg.match(/unused variable ['"]([^'"]+)['"]|variable ['"]([^'"]+)['"] set but not used/))){
+    const v=m[1]||m[2];
+    c.category='Style';c.confidence='high';
+    if(new RegExp('^\\s*(?:const\\s+)?[A-Za-z_][\\w\\s\\*:<>]*?[\\s\\*&]'+gRx(v)+'\\s*(?:=[^;,]*)?;\\s*(?:\\/\\/.*)?$').test(line))c.fixes.push({kind:'del',line:T,before:line,after:'',label:'Remove the unused variable'});
+    c.steps=['Search the file for <code>'+escapeHtml(v)+'</code>: is it really never used?','If you meant to use it, check for a misspelled twin (e.g. <code>total</code> vs <code>totl</code>).','Otherwise delete the declaration.'];
+    c.learn='Unused variables are often a sign of a typo elsewhere, or of unfinished code.';
+  }
+  /* 15. division by zero */
+  else if(/division by zero/.test(msg)){
+    c.category='Logic';c.confidence='high';
+    c.steps=['Look at the divisor after <code>/</code> or <code>%</code> on <strong>line '+T+'</strong>.','Replace the <code>0</code> with the intended value.','If the divisor comes from input, check it is not zero before dividing.'];
+    c.learn='Dividing an integer by zero crashes the program (SIGFPE).';
+  }
+  /* 16. linker errors */
+  else if((m=msg.match(/undefined reference to [`'"]([^'"`]+)['"`]/))){
+    const sym=m[1].replace(/\(.*$/,'');
+    c.category='Linker';c.confidence='high';
+    if(sym==='main'){
+      c.steps=['Make sure your file contains <code>int main() { ... }</code>.','Check the spelling: <code>main</code> in lower case.'];
+    }else{
+      const near=gNearest(sym,code,true),proto=new RegExp('\\b'+gRx(sym)+'\\s*\\([^;{}]*\\)\\s*;').exec(code);
+      if(proto){const pl=gLineAt(code,proto.index);rel(pl,'Prototype of '+sym+'()');c.insights.push('A prototype for <strong>'+escapeHtml(sym)+'()</strong> exists but no function body was found.')}
+      if(near){c.insights.push('You define <strong>'+escapeHtml(near.word)+'()</strong> — is that the function you meant to call?');rel(near.line,near.word+'() is defined here')}
+      c.steps=['Write the body of <code>'+escapeHtml(sym)+'</code>: <code>type '+escapeHtml(sym)+'(params) { ... }</code>.','Check that the name and parameter types are identical in the prototype and the definition.','For library functions: make sure the header is included.'];
+    }
+    c.learn='The <em>compiler</em> only checks that a function was declared. The <em>linker</em> then needs its actual body; “undefined reference” means it never found it.';
+  }
+  else if(/multiple definition of/.test(msg)){
+    c.category='Linker';c.confidence='high';
+    c.steps=['Search for the name in the message.','Keep one definition and delete or rename the other.'];
+    c.learn='A function or global variable may be defined only once in a program.';
+  }
+  /* 17. stray characters (smart quotes, invisible spaces) */
+  else if(/stray ['"]\\\d+['"] in program/.test(msg)||(/stray/.test(msg)&&/[^\x00-\x7f]/.test(line))){
+    c.category='Syntax';c.confidence='high';
+    const fixed=line.replace(/[\u201c\u201d]/g,'"').replace(/[\u2018\u2019]/g,"'").replace(/[\u00a0\u2007\u202f]/g,' ').replace(/[\u2013\u2014]/g,'-');
+    if(fixed!==line){addFix('Replace fancy characters with plain ones',fixed);c.title='Fancy or Invisible Character in Code';c.why='Line '+T+' contains a character that looks normal but is not valid C/C++, typically curly quotes <code>“ ”</code> or a non-breaking space pasted from a document or chat.';c.fix='Retype those characters, or apply the suggested fix below.'}
+    c.steps=['Retype the quotes and spaces on <strong>line '+T+'</strong> directly in the editor.','When copying code from Word, chat apps or websites, paste as plain text.'];
+    c.learn='Only plain ASCII quotes <code>"</code> and <code>\'</code> are valid in code.';
+  }
+  /* 18. knowledge base for everything else */
+  else{
+    const hit=G_KB.find(([rx])=>rx.test(msg));
+    if(hit){
+      const k=hit[1];
+      c.category=k.cat;c.confidence='medium';c.title=k.title;c.why=k.why;c.fix=k.fix;c.steps=k.steps.slice();c.learn=k.learn||'';
+      if(k.fixer){try{(k.fixer(c,{row})||[]).forEach(f=>c.fixes.push(f))}catch(e){}}
+    }else{
+      c.category=/warning/.test(c.severity)?'Style':'Compiler';c.confidence='low';
+      c.steps=['Go to <strong>line '+T+'</strong> and read the code around the highlighted spot.','Compare the compiler message below with what you intended to write.','Fix the first problem you find and run again; later messages are often side effects.'];
+    }
+  }
+
+  if(c.ghost&&c.tip)c.tip='';
+  if(!c.steps.length)c.steps=['Go to <strong>line '+T+'</strong> in the editor.','Fix the problem described above.','Press Run to verify.'];
+  if(!c.ghost&&!c.reportedLine&&d.col&&T===d.line&&line){
+    const t=line.slice(d.col-1).match(/^(?:\w+|\S)/);
+    if(t)c.mark={start:d.col-1,len:t[0].length};
+  }
+  gBuildCtx(c,lines);
+  return c;
+}
+
+/* Static look at the source to point at the most likely culprit of a runtime failure */
+function gRuntimeSuspects(kind,code){
+  const lines=code.split('\n'),s=gStrip(code),L=s.split('\n'),out=[];
+  const add=(line,reason)=>{if(line&&!out.some(o=>o.line===line)&&out.length<4)out.push({line,reason})};
+  const hasScanf=/\b(?:scanf|cin)\b/.test(s);
+  if(kind==='segv'){
+    lines.forEach((l,i)=>{
+      if(!L[i].trim())return;
+      const ci=gCallInfo(l);
+      if(ci&&/scanf$/.test(ci.fn)&&ci.fi>=0){
+        const specs=gSpecs(ci.fmt);
+        ci.args.slice(ci.fi+1).forEach((a,k)=>{
+          const v=a.trim();
+          if(/^[A-Za-z_]\w*$/.test(v)&&specs[k]&&!/^%\[|s$/.test(specs[k])&&!new RegExp('\\b'+gRx(v)+'\\s*\\[|\\*\\s*'+gRx(v)+'\\b').test(s))add(i+1,'scanf gets the value of <code>'+escapeHtml(v)+'</code> instead of its address — write <code>&amp;'+escapeHtml(v)+'</code>');
+        });
+      }
+    });
+    const sizes=new Set();
+    for(const m of s.matchAll(/\b[A-Za-z_]\w*\s*\[\s*([A-Za-z_]\w*|\d+)\s*\]\s*(?:=|;|,)/g))sizes.add(m[1]);
+    L.forEach((l,i)=>{const m=l.match(/\bfor\s*\([^;]*;\s*\w+\s*<=\s*([A-Za-z_]\w*|\d+)\s*;/);if(m&&sizes.has(m[1]))add(i+1,'the loop runs while the index is <code>&lt;= '+escapeHtml(m[1])+'</code>, but valid indices end at <code>'+escapeHtml(m[1])+' - 1</code>')});
+    for(const m of s.matchAll(/^[ \t]*(?:struct\s+)?[A-Za-z_][\w ]*\*\s*([A-Za-z_]\w*)\s*;/gm)){
+      const v=m[1],from=gLineAt(s,m.index);
+      for(let i=from;i<L.length;i++){
+        if(new RegExp('\\b'+gRx(v)+'\\s*=(?!=)|&\\s*'+gRx(v)+'\\b|scanf|malloc|new\\b').test(L[i]))break;
+        if(new RegExp('\\*\\s*'+gRx(v)+'\\b|\\b'+gRx(v)+'\\s*->|\\b'+gRx(v)+'\\s*\\[').test(L[i])){add(i+1,'pointer <code>'+escapeHtml(v)+'</code> is used but was never pointed at valid memory');break}
+      }
+    }
+    for(const f of gFuncs(code))if(new RegExp('\\b'+gRx(f.name)+'\\s*\\(').test(f.body)&&!/\b(?:if|switch)\b|\?/.test(f.body))add(f.line,'<code>'+escapeHtml(f.name)+'()</code> calls itself but has no <code>if</code> to stop — endless recursion overflows the stack');
+  }else if(kind==='fpe'){
+    const lit=[],vars=[];
+    L.forEach((l,i)=>{
+      if(/^\s*#/.test(l))return;
+      for(const m of l.matchAll(/(?<![\/*])[\/%]\s*(?![\/*=])([A-Za-z_]\w*|0)(?![\w.])/g)){
+        if(m[1]==='0')lit.push([i+1,'divides by the literal <code>0</code>']);
+        else if(!G_KW.has(m[1])&&!/^[A-Z_0-9]+$/.test(m[1]))vars.push([i+1,'divides by <code>'+escapeHtml(m[1])+'</code>'+(hasScanf?' — if it comes from input, check it is not <code>0</code> (or that input was provided in the Input tab)':' — make sure it can never be <code>0</code>')]);
+      }
+    });
+    [...lit,...vars].forEach(([n,r])=>add(n,r));
+  }else if(kind==='abort'){
+    L.forEach((l,i)=>{
+      if(/\bassert\s*\(/.test(l))add(i+1,'<code>assert()</code> stops the program when its condition is false');
+      else if(/\.at\s*\(/.test(l))add(i+1,'<code>.at()</code> throws when the index is out of range');
+      else if(/\bthrow\b/.test(l))add(i+1,'an exception is thrown here and apparently never caught');
+    });
+    const frees=new Map();
+    L.forEach((l,i)=>{const m=l.match(/\bfree\s*\(\s*([A-Za-z_]\w*)\s*\)/);if(m){if(frees.has(m[1]))add(i+1,'<code>'+escapeHtml(m[1])+'</code> is freed a second time (first on line '+frees.get(m[1])+')');else frees.set(m[1],i+1)}});
+  }else if(kind==='tle'){
+    const starts=[];let o=0;L.forEach(l=>{starts.push(o);o+=l.length+1});
+    L.forEach((l,i)=>{
+      if(/\bwhile\s*\(\s*(?:1|true)\s*\)|\bfor\s*\(\s*;\s*;\s*\)/.test(l)){
+        const body=gBlockFrom(s,starts[i]);
+        if(!/\b(?:break|return|exit)\b/.test(body))add(i+1,'this loop never ends: there is no <code>break</code> or <code>return</code> inside');
+      }
+      const w=l.match(/\bwhile\s*\(\s*([A-Za-z_]\w*)\s*(?:<=|>=|<|>|!=)\s*[\w.]+\s*\)/);
+      if(w){
+        const v=gRx(w[1]),body=gBlockFrom(s,starts[i]+l.indexOf('while'));
+        if(body&&!new RegExp('\\b'+v+'\\s*(?:\\+\\+|--|[-+*/%]?=(?!=))|(?:\\+\\+|--)\\s*'+v+'\\b|scanf|cin').test(body))add(i+1,'<code>'+escapeHtml(w[1])+'</code> is never changed inside the loop, so the condition never becomes false');
+      }
+    });
+    if(!out.length)L.forEach((l,i)=>{if(/\b(?:while|for)\s*\(/.test(l))add(i+1,'check that this loop’s counter moves toward its stop condition')});
+  }else{
+    L.forEach((l,i)=>{if(/\breturn\s+-?[1-9]|\bexit\s*\(\s*-?[1-9]|EXIT_FAILURE/.test(l))add(i+1,'ends the program with a non-zero status')});
+  }
+  return out;
+}
+
+function buildRuntimeCards(r,job){
+  const sig=(r.signal+' '+r.exit).toLowerCase(),out=r.output||'',lines=job.code.split('\n');
+  let kind='exit',title,why,fix,steps,learn,cat='Runtime';
+  if(/segmentation|\b139\b/.test(sig)){
+    kind='segv';title='Program Crashed: Segmentation Fault (Invalid Memory Access)';
+    why='Your program tried to read or write memory it is not allowed to touch. The usual causes are: an array index outside the array, a <code>NULL</code> or uninitialised pointer, a missing <code>&amp;</code> in <code>scanf</code>, or endless recursion.';
+    fix='Check array indices, pointers and every <code>scanf</code> argument, and make sure recursive functions have a stopping case.';
+    steps=['Open the suspect lines below, starting with the first one.','Add a temporary <code>printf("here 1\\n");</code> before and after the line to see how far the program gets.','Verify every array index is between <code>0</code> and <code>size - 1</code> and every pointer points to real memory.','Run again after each change.'];
+    learn='A segmentation fault means “you touched memory that is not yours”. It is a symptom: the bug is usually somewhere earlier than the crash.';cat='Memory';
+  }else if(/floating|\b136\b/.test(sig)){
+    kind='fpe';title='Program Crashed: Division or Modulo by Zero';
+    why='While running, your program divided by zero (<code>/ 0</code>) or took a remainder by zero (<code>% 0</code>).';
+    fix='Make sure every denominator can never be <code>0</code>, especially values read from input.';
+    steps=['Find each <code>/</code> and <code>%</code> in the suspect lines.','Print the divisor just before the division to see its value.','Guard it: <code>if (d != 0) { ... }</code>.','If the value comes from <code>scanf</code>, remember to type it in the Input tab.'];
+    learn='Integer division by zero is undefined behaviour and the operating system stops the program with SIGFPE.';cat='Logic';
+  }else if(/abort|\b134\b/.test(sig)||/terminate called/.test(out)){
+    kind='abort';title='Program Aborted Unexpectedly';
+    why='The program stopped itself. Typical causes: a failed <code>assert()</code>, an out-of-range <code>.at()</code> access, an uncaught C++ exception, or corrupted heap memory such as freeing the same pointer twice.';
+    fix='Read any message printed above the abort, then check <code>assert</code> conditions, container bounds and <code>free</code>/<code>delete</code> calls.';
+    steps=['Read the program output above: C++ usually prints the exception reason.','Check the suspect lines below.','Make sure every <code>malloc</code>/<code>new</code> is freed exactly once.'];
+    learn='<code>abort()</code> is how C/C++ report “this must never happen”.';cat='Runtime';
+  }else if(/killed|time limit|\b137\b/.test(sig)){
+    kind='tle';title='Program Stopped: Time or Memory Limit Exceeded';
+    why='Your program ran too long or used too much memory. The most common reason is a loop that never ends, or a huge array.';
+    fix='Check that every loop counter moves toward its stop condition, and look at the Input tab if the program waits for input.';
+    steps=['Check the suspect loops below.','Make sure the variable in the loop condition changes inside the loop.','Reduce very large arrays or recursion depth.','If the program reads input, provide enough values in the Input tab.'];
+    learn='The online compiler stops programs after a few seconds so that one endless loop cannot block the server.';cat='Runtime';
+  }else{
+    title='Program Exited With Non-Zero Code ('+r.exit+')';
+    why='Your program compiled and ran, but <code>main()</code> finished with code <code>'+escapeHtml(r.exit)+'</code> instead of <code>0</code>. By convention that tells the system something went wrong.';
+    fix='Make sure <code>main()</code> ends with <code>return 0;</code> on success, and check early <code>return</code>/<code>exit</code> statements.';
+    steps=['Look at the lines below that end the program early.','Return <code>0</code> when everything went fine.','If the non-zero code is intended, you can ignore this message.'];
+    learn='The exit code is how scripts and other programs learn whether yours succeeded.';
+  }
+  const sus=gRuntimeSuspects(kind,job.code),first=sus[0];
+  const c={severity:'error',title,targetLine:first?first.line:0,targetCol:1,reportedLine:0,codeLine:'',tip:'',why,fix,raw:'Runtime exit: '+(r.signal||'exit code '+r.exit),notes:[],
+    category:cat,confidence:first?'medium':'low',steps,fixes:[],related:sus.slice(1).map(x=>({line:x.line,label:x.reason.replace(/<[^>]+>/g,'')})),learn,insights:[],fn:'',cascade:false,cascadeNote:'',ghost:'',mark:null,ctx:[],open:true,applied:false,runtime:true};
+  if(first)c.insights.push('Most suspicious: <strong>line '+first.line+'</strong> — '+first.reason+'.');
+  else c.insights.push('I could not pinpoint a single line. Use the checklist below to narrow it down.');
+  sus.slice(1).forEach(x=>c.insights.push('Also check <strong>line '+x.line+'</strong> — '+x.reason+'.'));
+  gBuildCtx(c,lines);
+  return [c];
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+let flashTimer=null,flashHandle=null,flashCls='';
+function jumpToCode(doc,lineNum,colNum,isWarn){
+  if(!lineNum||lineNum<1)return;
+  const i=docs.findIndex(d=>d.doc===doc);
+  if(i<0)return;
+  if(i!==cur)show(i);
+  const ln=Math.min(lineNum-1,cm.lineCount()-1);
+  const ch=Math.max(0,(colNum||1)-1);
+  cm.focus();
+  cm.setCursor({line:ln,ch});
+  cm.scrollIntoView({line:ln,ch},110);
+  if(flashHandle&&flashCls){try{cm.removeLineClass(flashHandle,'background',flashCls)}catch(e){}}
+  clearTimeout(flashTimer);
+  flashCls=isWarn?'cd-flash-warn':'cd-flash-err';
+  flashHandle=cm.addLineClass(ln,'background',flashCls);
+  flashTimer=setTimeout(()=>{
+    if(flashHandle&&flashCls){try{cm.removeLineClass(flashHandle,'background',flashCls)}catch(e){}}
+    flashHandle=null;flashCls='';
+  },1600);
+}
+
+const gEl=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
+const G_CONF={high:['High confidence','c-high'],medium:['Likely cause',''],low:['Best guess','c-low']};
+
+function gFrameHtml(c){
+  if(!c.ctx||!c.ctx.length)return '';
+  const rows=c.ctx.map(r=>{
+    if(r.gap)return '<div class="g-r gap"><span class="g-n">⋮</span><span class="g-t"> </span></div>';
+    let t;
+    if(r.hit&&c.mark&&c.mark.len>0&&c.mark.start<r.text.length){
+      const a=r.text.slice(0,c.mark.start),b=r.text.slice(c.mark.start,c.mark.start+c.mark.len),z=r.text.slice(c.mark.start+c.mark.len);
+      t=escapeHtml(a)+'<span class="g-hl">'+escapeHtml(b)+'</span>'+escapeHtml(z);
+    }else t=escapeHtml(r.text);
+    if(r.hit&&c.ghost)t+='<span class="g-ghost" title="Missing here">'+escapeHtml(c.ghost)+'</span>';
+    return '<div class="g-r'+(r.hit?' hit':'')+(r.rep?' rep':'')+'"'+(r.rep?' title="The compiler reported the error on this line"':'')+'><span class="g-n">'+r.n+'</span><span class="g-t">'+(t||' ')+'</span></div>';
+  });
+  return '<div class="g-frame" role="group" aria-label="Code around the problem">'+rows.join('')+'</div>';
+}
+
+function gDiffHtml(f){
+  const a=f.before||'',b=f.after||'';
+  if(f.kind==='top')return '<div class="g-diff"><div class="g-dl add"><span class="g-sg">+</span><span>'+escapeHtml(b)+'</span></div></div>';
+  if(f.kind==='del')return '<div class="g-diff"><div class="g-dl del"><span class="g-sg">−</span><span>'+escapeHtml(a)+'</span></div></div>';
+  if(f.kind==='before')return '<div class="g-diff"><div class="g-dl add"><span class="g-sg">+</span><span>'+escapeHtml(b)+'</span></div><div class="g-dl ctx"><span class="g-sg"> </span><span>'+escapeHtml(a)+'</span></div></div>';
+  let p=0;while(p<a.length&&p<b.length&&a[p]===b[p])p++;
+  let s=0;while(s<a.length-p&&s<b.length-p&&a[a.length-1-s]===b[b.length-1-s])s++;
+  const pre=a.slice(0,p),suf=s?a.slice(a.length-s):'',ma=a.slice(p,a.length-s),mb=b.slice(p,b.length-s);
+  const mk=(pre_,mid,suf_)=>escapeHtml(pre_)+(mid?'<b>'+escapeHtml(mid)+'</b>':'')+escapeHtml(suf_);
+  return '<div class="g-diff"><div class="g-dl del"><span class="g-sg">−</span><span>'+mk(pre,ma,suf)+'</span></div><div class="g-dl add"><span class="g-sg">+</span><span>'+mk(pre,mb,suf)+'</span></div></div>';
+}
+
+/* ----- applying suggested fixes straight into the editor ----- */
+function gShift(data,from,delta){
+  const adj=n=>(n&&n>=from)?n+delta:n;
+  for(const c of data.cards){
+    c.targetLine=adj(c.targetLine);c.reportedLine=adj(c.reportedLine);
+    c.fixes.forEach(f=>{if(f.line)f.line=adj(f.line)});
+    c.related.forEach(r=>{r.line=adj(r.line)});
+  }
+}
+function gRefreshCtx(data){
+  const lines=data.doc.getValue().split('\n');
+  for(const c of data.cards){
+    if(c.fixes.some(f=>f.done)){c.mark=null;c.ghost=''}
+    gBuildCtx(c,lines);
+  }
+}
+function gApply(data,c,f){
+  const doc=data.doc;
+  const find=()=>{
+    const base=f.line-1;
+    if(doc.getLine(base)===f.before)return base;
+    for(let o=1;o<=8;o++)for(const k of [base-o,base+o])if(k>=0&&k<doc.lineCount()&&doc.getLine(k)===f.before)return k;
+    return -1;
+  };
+  if(f.kind==='top'){
+    let at=-1;
+    for(let i=0;i<doc.lineCount();i++)if(/^\s*#\s*include\b/.test(doc.getLine(i)))at=i;
+    doc.replaceRange(f.after+'\n',{line:at+1,ch:0});
+    gShift(data,at+2,1);
+    return true;
+  }
+  const ln=find();if(ln<0)return false;
+  if(f.kind==='line'){doc.replaceRange(f.after,{line:ln,ch:0},{line:ln,ch:doc.getLine(ln).length});return true}
+  if(f.kind==='before'){doc.replaceRange(f.after+'\n',{line:ln,ch:0});gShift(data,ln+1,1);return true}
+  if(f.kind==='del'){
+    if(ln+1<doc.lineCount())doc.replaceRange('',{line:ln,ch:0},{line:ln+1,ch:0});
+    else if(ln>0)doc.replaceRange('',{line:ln-1,ch:doc.getLine(ln-1).length},{line:ln,ch:doc.getLine(ln).length});
+    else doc.replaceRange('',{line:ln,ch:0},{line:ln,ch:doc.getLine(ln).length});
+    gShift(data,ln+2,-1);return true;
+  }
+  return false;
+}
+function gAllFixes(data,safeOnly){
+  const seen=new Set(),out=[];
+  for(const c of data.cards)for(const f of c.fixes){
+    if(f.done||(safeOnly&&c.confidence==='low'))continue;
+    const k=f.kind+'|'+(f.line||0)+'|'+f.after;
+    if(seen.has(k))continue;seen.add(k);out.push({c,f});
+  }
+  return out;
+}
+function gApplyAll(data){
+  const list=gAllFixes(data,true);
+  if(!list.length)return;
+  list.sort((x,y)=>{const tx=x.f.kind==='top'?1:0,ty=y.f.kind==='top'?1:0;return tx-ty||(y.f.line||0)-(x.f.line||0)});
+  let ok=0;
+  const runBatch=()=>{
+    for(const {c,f} of list){if(gApply(data,c,f)){f.done=true;ok++}}
+  };
+  if(data.doc&&typeof data.doc.operation==='function')data.doc.operation(runBatch);
+  else runBatch();
+  for(const c of data.cards)c.applied=c.fixes.length>0&&c.fixes.every(f=>f.done);
+  data.applied=(data.applied||0)+ok;
+  gRefreshCtx(data);mountGuide(data,false);
+  toast(ok?ok+' fix'+(ok===1?'':'es')+' applied. Press Run to verify (Ctrl+Z undoes them).':'The code changed since this analysis. Press Run to refresh the guide.');
+}
+
+function gReport(data){
+  const L=['CodeDrop error report','Status: '+data.headline+' ('+data.sub+')'];
+  data.cards.forEach((c,i)=>{
+    L.push('','['+(i+1)+'] '+(c.severity==='warning'?'WARNING':'ERROR')+(c.targetLine?' · line '+c.targetLine:'')+' · '+c.title);
+    if(c.codeLine&&c.codeLine.trim())L.push('    Code: '+c.codeLine.trim());
+    L.push('    What happened: '+gPlain(c.why));
+    L.push('    How to fix: '+gPlain(c.fix));
+    c.fixes.forEach(f=>L.push('    Suggested: '+f.after.trim()));
+    L.push('    Compiler: '+c.raw);
+  });
+  return L.join('\n');
+}
+
+function gCardEl(data,c,i){
+  const isWarn=c.severity==='warning',fixDone=c.fixes.length>0&&c.fixes.every(f=>f.done);
+  const art=gEl('article','g-card'+(isWarn?' sev-warn':'')+(c.cascade?' is-cascade':'')+(fixDone?' is-applied':''));
+  art.id='g-c-'+i;
+  const conf=G_CONF[c.confidence]||G_CONF.medium;
+  const head=gEl('button','g-card-h');
+  head.type='button';head.setAttribute('aria-expanded',String(!!c.open));
+  head.innerHTML='<span class="g-ic">'+(fixDone?G_ICON.ok:isWarn?G_ICON.warn:G_ICON.err)+'</span>'
+    +'<span class="g-ct"><span class="g-title">'+escapeHtml(c.title)+'</span><span class="g-meta">'
+    +'<span class="g-chip">'+escapeHtml(c.category)+'</span>'
+    +'<span class="g-chip '+conf[1]+'">'+conf[0]+'</span>'
+    +(c.cascade?'<span class="g-chip casc">Knock-on</span>':'')
+    +(fixDone?'<span class="g-chip done">Fix applied</span>':'')
+    +'</span></span>'
+    +(c.targetLine?'<span class="g-lnchip">L'+c.targetLine+'</span>':'')
+    +'<span class="g-chev">'+G_ICON.chev+'</span>';
+  const body=gEl('div','g-card-b');
+  body.hidden=!c.open;
+  let built=false;
+  const build=()=>{
+    if(built)return;built=true;
+    const parts=[];
+    if(c.cascade)parts.push('<div class="g-casc"><strong>Probably a side effect.</strong> '+escapeHtml(c.cascadeNote||'Fix the earlier error first, then run again.')+'</div>');
+    const frame=gFrameHtml(c);if(frame)parts.push(frame);
+    if(c.insights.length)parts.push('<ul class="g-ins">'+c.insights.map(t=>'<li>'+gSafe(t)+'</li>').join('')+'</ul>');
+    parts.push('<div class="g-s"><div class="g-s-h">What happened</div><p>'+gSafe(c.why)+'</p></div>');
+    if(c.fix)parts.push('<div class="g-quick"><strong>Quick fix:</strong> '+gSafe(c.fix)+'</div>');
+    if(c.steps.length)parts.push('<div class="g-s"><div class="g-s-h">Step by step</div><ol class="g-steps">'+c.steps.map(t=>'<li><span>'+gSafe(t)+'</span></li>').join('')+'</ol></div>');
+    body.innerHTML=parts.join('');
+    c.fixes.forEach(f=>{
+      const box=gEl('div','g-fix');
+      const h=gEl('div','g-fix-h','<span>'+G_ICON.wand.replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px;margin-right:6px"')+escapeHtml(f.label)+'</span>');
+      const ap=gEl('button','g-btn pri sm',f.done?'Applied ✓':'Apply fix');ap.type='button';ap.disabled=!!f.done;
+      ap.onclick=()=>{
+        if(!gApply(data,c,f))return toast('The code changed since this analysis. Press Run to refresh the guide.');
+        f.done=true;c.applied=c.fixes.every(x=>x.done);data.applied=(data.applied||0)+1;
+        gRefreshCtx(data);mountGuide(data,false);
+        toast('Fix applied. Press Run to verify (Ctrl+Z undoes it).');
+      };
+      const cp=gEl('button','g-btn sm',G_ICON.copy+'<span>Copy</span>');cp.type='button';
+      cp.onclick=async()=>toast(await copyText(f.after)?'Fix copied':'Could not copy');
+      h.append(ap,cp);box.append(h);box.insertAdjacentHTML('beforeend',gDiffHtml(f));
+      body.append(box);
+    });
+    if(c.tip)body.append(gEl('div','g-tip','💡 '+escapeHtml(c.tip)));
+    if(c.related.length){
+      const wrap=gEl('div','g-s',''),h=gEl('div','g-s-h','Related locations'),row=gEl('div','g-rel');
+      c.related.forEach(r=>{
+        const b=gEl('button','g-btn sm',G_ICON.pin+'<span>Line '+r.line+' · '+escapeHtml(String(r.label).slice(0,60))+'</span>');b.type='button';
+        b.onclick=()=>jumpToCode(data.doc,r.line,1,true);row.append(b);
+      });
+      wrap.append(h,row);body.append(wrap);
+    }
+    if(c.learn)body.append(gEl('div','g-learn',G_ICON.book+'<div><strong>Good to know:</strong> '+gSafe(c.learn)+'</div>'));
+    const act=gEl('div','g-act');
+    if(c.targetLine>0){
+      const jb=gEl('button','g-btn sm',G_ICON.pin+'<span>Jump to line '+c.targetLine+(c.reportedLine&&c.reportedLine!==c.targetLine?' (reported L'+c.reportedLine+')':'')+'</span>');jb.type='button';
+      jb.onclick=()=>jumpToCode(data.doc,c.targetLine,c.targetCol,isWarn);act.append(jb);
+    }
+    const cb=gEl('button','g-btn sm',G_ICON.copy+'<span>Copy explanation</span>');cb.type='button';
+    cb.onclick=async()=>toast(await copyText(c.title+(c.targetLine?' (line '+c.targetLine+')':'')+'\n'+gPlain(c.why)+'\nFix: '+gPlain(c.fix))?'Explanation copied':'Could not copy');
+    act.append(cb);body.append(act);
+    const det=document.createElement('details');det.className='g-raw';
+    const noteText=c.notes&&c.notes.length?'\n'+c.notes.map(n=>'note (line '+n.line+'): '+n.msg).join('\n'):'';
+    det.innerHTML='<summary>Original compiler message</summary><pre>'+escapeHtml(c.raw+noteText)+'</pre>';
+    body.append(det);
+  };
+  if(c.open)build();
+  head.onclick=()=>{c.open=!c.open;head.setAttribute('aria-expanded',String(c.open));if(c.open)build();body.hidden=!c.open};
+  art.append(head,body);
+  return art;
+}
+
+function mountGuide(data,pulse){
+  if(!data||!data.cards.length){resetGuide(true);return}
+  const matchedTab=data.doc?docs.find(d=>d.doc===data.doc):null;
+  const owner=matchedTab||tab();
+  if(owner)owner.guideData=data;
+  if(matchedTab&&matchedTab!==tab())return;
+  const {cards,doc}=data;
+  const errCount=cards.filter(c=>c.severity==='error').length;
+  const warnCount=cards.filter(c=>c.severity==='warning').length;
+  const fixable=gAllFixes(data,true).length;
+  const onlyWarn=!errCount;
+  const scrollTop=$('guide').scrollTop;
+
+  const wrap=gEl('div','g-wrap');
+  /* Hero */
+  const hero=gEl('div','g-hero'+(onlyWarn?' is-warn':''));
+  hero.innerHTML='<div class="g-hero-ic">'+(onlyWarn?G_ICON.warn:G_ICON.err)+'</div>'
+    +'<div class="g-hero-b"><div class="g-hero-t">'+escapeHtml(data.headline)+'</div>'
+    +'<div class="g-hero-s">'+escapeHtml(data.sub)+'</div>'
+    +'<div class="g-pills">'
+    +(errCount?'<span class="g-pill e">'+errCount+' error'+(errCount===1?'':'s')+'</span>':'')
+    +(warnCount?'<span class="g-pill w">'+warnCount+' warning'+(warnCount===1?'':'s')+'</span>':'')
+    +(fixable?'<span class="g-pill f">'+fixable+' quick fix'+(fixable===1?'':'es')+'</span>':'')
+    +'</div></div>';
+  wrap.append(hero);
+
+  /* AI-style diagnosis card */
+  const ai=gEl('section','g-ai');
+  ai.setAttribute('aria-label','Diagnosis summary');
+  ai.innerHTML='<div class="g-ai-h">'+G_ICON.spark+'<span>Diagnosis &amp; Fix Plan</span><em>'+escapeHtml(data.meta)+'</em></div>'
+    +'<div class="g-ai-b"><p>'+gSafe(data.summary)+'</p>'
+    +(data.insights.length?'<ul class="g-ins">'+data.insights.map(t=>'<li>'+gSafe(t)+'</li>').join('')+'</ul>':'')
+    +'</div>';
+  if(data.plan.length){
+    ai.append(gEl('div','g-plan-h','Suggested order'));
+    const ol=gEl('ol','g-plan');
+    data.plan.forEach(p=>{
+      const c=cards[p.idx];if(!c)return;
+      const done=c.fixes.length>0&&c.fixes.every(f=>f.done);
+      const li=document.createElement('li'),b=document.createElement('button');b.type='button';if(done)b.className='done';
+      b.innerHTML='<span>'+escapeHtml(p.text)+'</span><b>'+(c.targetLine?'L'+c.targetLine:'')+'</b>';
+      b.onclick=()=>{
+        if(data.filter==='all'&&c.cascade){data.filter='root';mountGuide(data,false)}
+        const target=cards[p.idx];if(target)target.open=true;
+        mountGuide(data,false);
+        const el=$('g-c-'+p.idx);if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'});
+        if(target&&target.targetLine>0)jumpToCode(doc,target.targetLine,target.targetCol,target.severity==='warning');
+      };
+      li.append(b);ol.append(li);
+    });
+    ai.append(ol);
+  }
+  wrap.append(ai);
+
+  if(data.applied){
+    const note=gEl('div','g-note','<span>✓ <strong>'+data.applied+'</strong> fix'+(data.applied===1?'':'es')+' applied in the editor. Run the code again to verify.</span>');
+    const rb=gEl('button','g-btn pri sm',G_ICON.play+'<span>Run now</span>');rb.type='button';rb.onclick=()=>run();
+    note.append(rb);wrap.append(note);
+  }
+
+  /* Toolbar */
+  const bar=gEl('div','g-bar');
+  const rootN=cards.filter(c=>!c.cascade).length,cascN=cards.length-rootN;
+  if(cascN>0){
+    const seg=gEl('div','g-seg');seg.setAttribute('role','group');
+    const b1=gEl('button','','Root causes ('+rootN+')');b1.type='button';b1.setAttribute('aria-pressed',String(data.filter!=='all'));
+    const b2=gEl('button','','All ('+cards.length+')');b2.type='button';b2.setAttribute('aria-pressed',String(data.filter==='all'));
+    b1.onclick=()=>{data.filter='root';mountGuide(data,false)};
+    b2.onclick=()=>{data.filter='all';mountGuide(data,false)};
+    seg.append(b1,b2);bar.append(seg);
+  }
+  if(fixable>0){
+    const fa=gEl('button','g-btn pri',G_ICON.wand+'<span>Apply '+fixable+' fix'+(fixable===1?'':'es')+'</span>');fa.type='button';
+    fa.onclick=()=>gApplyAll(data);bar.append(fa);
+  }
+  const sp=gEl('span','sp');bar.append(sp);
+  const cp=gEl('button','g-btn sm',G_ICON.copy+'<span>Copy report</span>');cp.type='button';
+  cp.onclick=async()=>toast(await copyText(gReport(data))?'Report copied':'Could not copy');
+  bar.append(cp);wrap.append(bar);
+
+  /* Cards */
+  const list=gEl('div','g-list');
+  const shown=cards.map((c,i)=>({c,i})).filter(({c})=>data.filter==='all'||!c.cascade);
+  if(!shown.length)list.append(gEl('div','g-empty','No root issues left. Switch to All to inspect every message.'));
+  else shown.forEach(({c,i})=>list.append(gCardEl(data,c,i)));
+  wrap.append(list);
+
+  $('guide').replaceChildren(wrap);
+  $('guide').scrollTop=scrollTop;
+  $('gCount').textContent=String(errCount||cards.length);
+  $('gCount').classList.toggle('is-warn',onlyWarn);
+  $('tGuide').hidden=false;
+  if(pulse){
+    $('tGuide').classList.remove('g-pulse');
+    void $('tGuide').offsetWidth;
+    $('tGuide').classList.add('g-pulse');
+  }
+}
+
+function buildErrorGuide(r,job){
+  const hasBuildFail=!!r.failed;
+  const hasRuntimeFail=!r.failed&&(!!r.signal||(r.exit!==null&&r.exit!=='0'));
+  const lines=job.code.split('\n');
+  const parsed=r.log?parseCompilerLog(r.log):[];
+  if(!hasBuildFail&&!hasRuntimeFail&&!parsed.length){resetGuide(true);return}
+
+  const cards=[];
+  if(hasRuntimeFail)cards.push(...buildRuntimeCards(r,job));
+  for(const d of parsed)cards.push(enrichCard(humanizeDiagnostic(d,lines,job.lang),d,lines,job.lang,job.code));
+  if(!cards.length){
+    const fallback={severity:'error',title:'Compilation Failed',targetLine:0,targetCol:1,reportedLine:0,codeLine:'',tip:'',why:'The compiler reported an error while building your code, but did not provide a specific line number.',fix:'Check the raw compiler output in the Output tab for details.',raw:(r.log||'Unknown compiler error').trim(),notes:[]};
+    cards.push(enrichCard(fallback,{fn:'',notes:[]},lines,job.lang,job.code));
+  }
+
+  /* Group duplicate messages on the exact same line and mark cascade / knock-on errors */
+  const dedup=[];
+  for(const c of cards){
+    const dup=dedup.find(x=>x.targetLine===c.targetLine&&x.title===c.title&&x.severity===c.severity);
+    if(dup){if(c.raw&&!dup.raw.includes(c.raw))dup.raw+='\n'+c.raw;continue}
+    dedup.push(c);
+  }
+  const badHeaders=new Set(dedup.filter(c=>/No such file/.test(c.raw)).map(c=>(c.raw.match(/([^:\s]+):\s*No such file/)||[])[1]).filter(Boolean));
+  const undeclared=new Set(dedup.filter(c=>/undeclared|not declared/.test(c.raw)).map(c=>(c.raw.match(/['"]([^'"]+)['"]/)||[])[1]).filter(Boolean));
+  let firstSyntaxLine=0,firstRootErr=-1;
+  dedup.forEach((c,idx)=>{
+    if(c.severity==='error'&&firstRootErr<0)firstRootErr=idx;
+    if(c.severity==='error'&&c.category==='Syntax'&&!firstSyntaxLine&&c.targetLine)firstSyntaxLine=c.targetLine;
+    if(idx>0&&c.severity==='error'){
+      const id=(c.raw.match(/['"]([^'"]+)['"]/)||[])[1];
+      if(id&&undeclared.has(id)&&dedup.slice(0,idx).some(p=>p.raw.includes("'"+id+"'")||p.raw.includes('"'+id+'"'))){c.cascade=true;c.cascadeNote='Same undeclared name “'+id+'” mentioned again. Declaring it once fixes all of these.'}
+      else if(badHeaders.size&&/undeclared|implicit|not declared/.test(c.raw)){c.cascade=true;c.cascadeNote='Likely missing because the header above could not be opened.'}
+      else if(firstSyntaxLine&&c.targetLine>firstSyntaxLine&&idx-firstRootErr>=2&&c.category!=='Syntax'){c.cascade=true;c.cascadeNote='After the syntax error on line '+firstSyntaxLine+', the compiler may be out of sync here.'}
+    }
+  });
+  const firstOpen=dedup.find(c=>!c.cascade)||dedup[0];
+  if(firstOpen)firstOpen.open=true;
+
+  /* Whole-file checks & narrative diagnosis */
+  const errCount=dedup.filter(c=>c.severity==='error').length;
+  const warnCount=dedup.filter(c=>c.severity==='warning').length;
+  const rootCards=dedup.filter(c=>!c.cascade);
+  const insights=[];
+  for(const b of gBalance(job.code)){
+    const diff=Math.abs(b.no-b.nc);
+    insights.push('Unbalanced '+b.o+' '+b.c+': <strong>'+b.no+'</strong> opening vs <strong>'+b.nc+'</strong> closing ('+(b.no>b.nc?diff+' unclosed':diff+' extra closing')+').');
+  }
+  if(!job.stdin&&/\b(?:scanf|getchar|fgets|getline)\s*\(|\bcin\b/.test(job.code))insights.push('Your code reads input, and the <strong>Input</strong> tab is currently empty.');
+  if(dedup.length-rootCards.length>0)insights.push('<strong>'+(dedup.length-rootCards.length)+'</strong> message'+(dedup.length-rootCards.length===1?' is':'s are')+' likely a knock-on effect — fixing the '+(rootCards.length===1?'root cause':'first '+rootCards.length+' root causes')+' should clear them.');
+
+  const primary=rootCards[0]||dedup[0];
+  let headline,sub,summary;
+  if(!errCount){
+    headline=warnCount===1?'Compiled with 1 warning':'Compiled with '+warnCount+' warnings';
+    sub='Your program ran, but the compiler spotted something worth checking.';
+    summary='No errors stopped the build. The main thing to look at is '+gC(primary.title.toLowerCase())+(primary.targetLine?' on <strong>line '+primary.targetLine+'</strong>':'')+'.';
+  }else if(hasRuntimeFail){
+    headline=primary.title;
+    sub='Compiled cleanly, then stopped while running.';
+    summary=primary.why;
+  }else{
+    headline=errCount===1?'1 error stopped the build':errCount+' errors stopped the build';
+    sub=rootCards.length<errCount?'Only '+rootCards.length+' root '+(rootCards.length===1?'issue':'issues')+' — the rest look like knock-on effects.':'Start with the first issue; later ones often disappear once it is fixed.';
+    summary='The main blocker is <strong>'+escapeHtml(primary.title)+'</strong>'+(primary.targetLine?' on <strong>line '+primary.targetLine+'</strong>':'')+'. '+gPlain(primary.fix);
+  }
+
+  const plan=rootCards.slice(0,4).map(c=>({idx:dedup.indexOf(c),text:c.title}));
+  const langLabel=L[job.lang]?L[job.lang][0]:job.lang;
+  mountGuide({cards:dedup,doc:job.doc,headline,sub,summary,insights,plan,filter:rootCards.length<dedup.length?'root':'all',applied:0,meta:langLabel+' · '+lines.length+' lines'},true);
+}
+
 function printLog(log,doc){
+  const owner=docs.find(d=>d.doc===doc);
+  const activeName=owner&&owner.name?owner.name.trim():'';
+  const nameRx=activeName?new RegExp('^(?:[^:\\n]*[\\/\\\\])?'+gRx(activeName)+':(\\d+)(?::(\\d+))?:'):null;
+  const stdLocRx=/^(?:\.[\/\\])?[^:\s\/\\]+\.(?:c|cc|cpp|cxx|h|hh|hpp|hxx):(\d+)(?::(\d+))?:/;
   log.replace(/\n$/,'').split('\n').forEach(line=>{
     if(!line)return;
     const e=print(line,/error/i.test(line)?'err':/warning/i.test(line)?'warn':'dim');
-    const m=line.match(/^(?:[^\s]*[\/\\])?(?:prog|main)\.(?:c|cc|cpp):(\d+):(\d+)/);
+    const m=(nameRx&&line.match(nameRx))||line.match(stdLocRx);
     if(!m)return;
     e.classList.add('go');
-    e.onclick=()=>{const i=docs.findIndex(d=>d.doc===doc);if(i<0)return;if(i!==cur)show(i);cm.focus();cm.setCursor(+m[1]-1,+m[2]-1);cm.scrollIntoView(null,100)};
+    e.onclick=()=>{const i=docs.findIndex(d=>d.doc===doc);if(i<0)return;if(i!==cur)show(i);cm.focus();cm.setCursor(+m[1]-1,+(m[2]||1)-1);cm.scrollIntoView(null,100)};
   });
 }
 
@@ -548,6 +2170,7 @@ function renderResult(r,job,seconds){
     print((cut?r.output.slice(0,MAX_OUTPUT):r.output).replace(/\n$/,''));
     if(cut)print('Output was cut after '+MAX_OUTPUT+' characters.','warn');
   }
+  buildErrorGuide(r,job);
   if(r.failed){print('\nCompilation failed. Click an error line to jump to it.','err');return}
   if(r.signal)print('Stopped: '+r.signal,'err');
   if(r.exit!==null)print('\nProcess returned '+r.exit+'   total time: '+seconds.toFixed(2)+' s   ('+r.engine+')',r.exit==='0'&&!r.signal?'ok':'err');
@@ -557,11 +2180,12 @@ function renderResult(r,job,seconds){
 }
 
 async function run(){
+  closeHints();
   refresh();
   const d=tab(),k=d.lang,code=cm.getValue();
   if(!code.trim())return toast('Write some code first');
   d.backup=code;save();
-  stopActive();panel(false);$('out').textContent='';
+  stopActive();resetGuide(true);panel('out');$('out').textContent='';
   if(k==='html'){
     const res=openPage(code);
     if(res.ok)print('Preview opened in a new tab.','ok');
@@ -597,13 +2221,18 @@ async function run(){
 const closeMenu=()=>{$('menu').hidden=true;$('more').setAttribute('aria-expanded','false')};
 $('more').onclick=()=>{
   if(!$('menu').hidden)return closeMenu();
+  closeHints();
   const m=$('menu'),r=$('more').getBoundingClientRect();
   const top=innerHeight-r.bottom<360?8:r.bottom+6;
   m.style.top=top+'px';m.style.right=Math.max(6,innerWidth-r.right)+'px';m.style.maxHeight=(innerHeight-top-8)+'px';
   m.hidden=false;$('more').setAttribute('aria-expanded','true');
 };
-addEventListener('pointerdown',e=>{if(!$('menu').contains(e.target)&&!$('more').contains(e.target))closeMenu()});
-addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+addEventListener('pointerdown',e=>{
+  if(!$('menu').contains(e.target)&&!$('more').contains(e.target))closeMenu();
+  if(cm.state.completionActive&&!e.target.closest('.CodeMirror-hints')&&!$('edit').contains(e.target))closeHints();
+},true);
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenu();closeHints()}});
+addEventListener('resize',closeHints);
 $('menu').addEventListener('click',e=>{const b=e.target.closest('#menu>button');if(b&&b.id!=='theme'&&b.id!=='auto')closeMenu()});
 
 function download(){blobClick(cm.getValue(),'text/plain;charset=utf-8',a=>a.download=$('fname').value.trim()||L[tab().lang][2],1000)}
@@ -620,14 +2249,26 @@ cm.on('change',(ed,ch)=>{
   hist();
   const ins=ch.text.join('\n');
   /* all code removed: drop the old output and stop any running build */
-  if(!ins.trim()&&!cm.getValue().trim()){if(ctl)stopActive();$('out').textContent=''}
+  if(!ins.trim()&&!cm.getValue().trim()){if(ctl)stopActive();$('out').textContent='';resetGuide()}
   /* paste, or an edit that replaces the whole previous document: detect at once */
   let instant=ch.origin==='paste';
   if(ins.trim()&&ch.from.line===0&&ch.from.ch===0&&!/^(setValue|undo|redo)$/.test(ch.origin||'')&&(ch.origin==='paste'||ch.removed.join('\n').trim())&&cm.getValue()===ins){
     instant=true;
     if(ctl)stopActive();
     $('out').textContent='';
+    resetGuide();
     const d=tab();d.forced='';d.name='';
+  }
+  if(ch.origin==='+delete'&&autoOn&&!ed.state.completionActive){
+    const k=effectiveLang();
+    if(cm.getOption('mode')!==L[k][1])cm.setOption('mode',L[k][1]);
+    const at=ed.getCursor(),before=ed.getLine(at.line).slice(0,at.ch);
+    if((k==='c'||k==='cpp'||k==='text')&&/^\s*#\s*include\s*<[^<>"]{2,}$/.test(before))suggest(ed);
+    else if(k==='html'){
+      if(isHtmlXmlContext(ed,at)){if(canTriggerHtmlHint(ed,at,before)&&/(?:<\/?[A-Za-z][\w-]{1,}|\s+[a-zA-Z_:][\w:-]{1,})$/.test(before))suggest(ed)}
+      else if(/(^|\W)[A-Za-z_]\w+$/.test(before)&&!/string|comment/.test(ed.getTokenTypeAt(at)||''))suggest(ed);
+    }
+    else if(/(^|\W)[A-Za-z_]\w+$/.test(before)&&!/string|comment/.test(ed.getTokenTypeAt(at)||''))suggest(ed);
   }
   clearTimeout(timer);
   if(instant){refresh();save()}else timer=setTimeout(()=>{refresh();save()},80);
@@ -639,6 +2280,9 @@ $('undo').onclick=()=>{cm.undo();cm.focus()};
 $('redo').onclick=()=>{cm.redo();cm.focus()};
 $('logic').onclick=()=>{
   if(cm.getValue().trim()&&!confirm('Replace current code with a starter template?'))return;
+  if(ctl)stopActive();
+  $('out').textContent='';
+  resetGuide();
   const k=TEMPLATES[tab().lang]?tab().lang:'cpp';
   if(cm.getValue().trim())tab().backup=cm.getValue();
   
@@ -654,8 +2298,8 @@ async function copyText(t){
   let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok;
 }
 $('copy').onclick=async()=>{const t=cm.getValue();if(!t)return toast('Nothing to copy');toast(await copyText(t)?'Code copied':'Could not copy the code')};
-$('clear').onclick=()=>{if(!cm.getValue())return;tab().backup=cm.getValue();cm.setValue('');refresh();save();cm.focus();toast('Code cleared. Use Restore code in the menu to get it back.')};
-$('restore').onclick=()=>{const d=tab(),b=d.backup,now=cm.getValue();if(!b||b===now)return toast('Nothing to restore yet');d.backup=now||b;cm.setValue(b);refresh();save();cm.focus();toast('Code restored')};
+$('clear').onclick=()=>{closeHints();if(!cm.getValue())return;tab().backup=cm.getValue();cm.setValue('');refresh();save();cm.focus();toast('Code cleared. Use Restore code in the menu to get it back.')};
+$('restore').onclick=()=>{const d=tab(),b=d.backup,now=cm.getValue();if(!b||b===now)return toast('Nothing to restore yet');if(ctl)stopActive();$('out').textContent='';resetGuide();d.backup=now||b;cm.setValue(b);refresh();save();cm.focus();toast('Code restored')};
 $('share').onclick=async()=>{
   const code=cm.getValue();if(!code.trim())return toast('Nothing to share');
   const fileName=$('fname').value.trim()||tab().name||L[tab().lang][2];
@@ -670,14 +2314,14 @@ $('share').onclick=async()=>{
   toast('File downloaded, because direct file sharing is not supported on this browser.');
 };
 $('find').onclick=()=>cm.execCommand('replace');
-const zoom=d=>{size=Math.min(24,Math.max(11,size+d));for(const e of [cm.getWrapperElement(),$('out'),$('stdin')])e.style.fontSize=size+'px';cm.refresh();try{localStorage.setItem('cd-size',size)}catch(e){}};
+const zoom=d=>{size=Math.min(24,Math.max(11,size+d));for(const e of [cm.getWrapperElement(),$('out'),$('stdin'),$('guide')])e.style.fontSize=size+'px';document.documentElement.style.setProperty('--hint-size',size+'px');cm.refresh();try{localStorage.setItem('cd-size',size)}catch(e){}};
 try{size=+localStorage.getItem('cd-size')||15}catch(e){}
 $('minus').onclick=()=>{zoom(-1);toast('Text size '+size)};$('plus').onclick=()=>{zoom(1);toast('Text size '+size)};
 if(size!==15)zoom(0);
 
 const themeLabel=()=>{$('theme').querySelector('span').textContent=document.documentElement.dataset.theme==='dark'?'Light mode':'Dark mode'};
 $('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';themeLabel();try{localStorage.setItem('cd-theme',r.dataset.theme)}catch(e){}};
-$('auto').onclick=()=>{autoOn=!autoOn;if(!autoOn&&cm.state.completionActive)cm.state.completionActive.close();$('auto').setAttribute('aria-checked',autoOn);try{localStorage.setItem('cd-auto',autoOn?'1':'0')}catch(e){}};
+$('auto').onclick=()=>{autoOn=!autoOn;if(!autoOn)closeHints();$('auto').setAttribute('aria-checked',autoOn);try{localStorage.setItem('cd-auto',autoOn?'1':'0')}catch(e){}};
 try{document.documentElement.dataset.theme=localStorage.getItem('cd-theme')||'dark';autoOn=localStorage.getItem('cd-auto')!=='0'}catch(e){}
 themeLabel();$('auto').setAttribute('aria-checked',autoOn);
 
@@ -695,9 +2339,9 @@ for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventL
 
 $('run').onclick=()=>run();
 addEventListener('keydown',e=>{if(!e.defaultPrevented&&(e.key==='F9'||((e.ctrlKey||e.metaKey)&&e.key==='Enter'))){e.preventDefault();run()}});
-$('stop').onclick=()=>{stopActive();$('out').textContent='';print('Stopped.','warn')};
+$('stop').onclick=()=>{stopActive();resetGuide();$('out').textContent='';print('Stopped.','warn')};
 $('dl').onclick=download;
-$('tOut').onclick=()=>panel(false);$('tIn').onclick=()=>panel(true);$('wipe').onclick=()=>{if(ctl)return toast('Still compiling. Press Stop first.');$('out').textContent=''};
+$('tOut').onclick=()=>panel('out');$('tIn').onclick=()=>panel('in');$('tGuide').onclick=()=>panel('guide');$('wipe').onclick=()=>{if(ctl)return toast('Still compiling. Press Stop first.');$('out').textContent='';resetGuide()};
 
 /* resizable split: side by side on wide screens, stacked on phones */
 const narrow=matchMedia('(max-width:700px)');
