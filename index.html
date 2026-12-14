@@ -133,6 +133,7 @@ li.CodeMirror-hint-active{background:var(--accent);color:#fff}
 @keyframes gIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 .g-frame{border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow-x:auto;font:12.5px/1.65 "JetBrains Mono",Consolas,Menlo,monospace}
 .g-r{display:flex;min-width:max-content}
+.g-r[data-ln]{cursor:pointer}
 .g-n{flex:none;width:42px;padding:0 9px;text-align:right;color:var(--mut);user-select:none;background:color-mix(in srgb,var(--mut) 8%,transparent)}
 .g-t{padding:0 12px;white-space:pre;flex:1}
 .g-r.hit{background:color-mix(in srgb,var(--sc) 12%,transparent)}
@@ -255,6 +256,18 @@ li.CodeMirror-hint-active{background:var(--accent);color:#fff}
   .g-badge{min-width:17px;height:17px;padding:0 4px;font-size:10px}
 }
 @media(max-width:700px) and (max-height:480px){.head{height:40px}}
+.cin{display:flex;gap:8px;align-items:center;margin:2px 0;padding:2px 0;border:0;border-radius:0;background:transparent}
+.cin:focus-within{border-color:transparent;background:transparent;box-shadow:none}
+.cin input{width:100%}
+.cin input::placeholder{color:var(--mut);opacity:.65}
+.cin-run{margin-left:auto;font-size:12px;color:var(--mut);animation:cdpulse 1s ease-in-out infinite}
+@keyframes cdpulse{50%{opacity:.35}}
+.cin b{color:var(--mut);font-weight:700;font-size:1.1em;line-height:1;user-select:none}
+.cin input{flex:1;min-width:0;border:0;background:transparent;padding:0;font:inherit;outline:0;caret-color:var(--text);color:var(--text)}
+.cin .g-btn{flex:none;border:1px solid var(--line);background:var(--bar);color:var(--mut);border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer}
+.cin .g-btn:hover{background:#8882;color:var(--text)}
+.cin:not(:has(input)){padding:2px 0;background:transparent;border-color:transparent}
+.cin-echo{color:var(--text);font-weight:600;background:color-mix(in srgb,var(--mut) 14%,transparent);border-radius:3px;padding:0 3px}
 </style>
 </head>
 <body>
@@ -288,7 +301,7 @@ li.CodeMirror-hint-active{background:var(--accent);color:#fff}
       <button id="share" class="ico" title="Share code" aria-label="Share code" data-i="M18 3a3 3 0 100 6 3 3 0 000-6M6 9a3 3 0 100 6 3 3 0 000-6M18 15a3 3 0 100 6 3 3 0 000-6M8.6 10.6l6.8-3.2M8.6 13.4l6.8 3.2"></button>
       <button id="more" class="ico" title="More options" aria-label="More options" aria-expanded="false" data-i="M12 5h.01M12 12h.01M12 19h.01"></button>
     </header>
-    <pre id="out">Press Run (F9). If your program reads input, type it in the Input tab first.</pre>
+    <pre id="out">Press Run (F9). If your program asks for input, type it right here in the console, like a normal terminal.</pre>
     <textarea id="stdin" placeholder="Type all program input here, one value per line or space separated" hidden></textarea>
     <div id="guide" hidden></div>
   </section>
@@ -554,19 +567,42 @@ function fill(){const w=L[tab().lang][3],s=$('cc');$('ccRow').hidden=!w;if(!w)re
   const names=found(w).map(x=>x.name),key=w+names.length;if(s.dataset.w===key)return;s.dataset.w=key;
   let saved='';try{saved=localStorage.getItem('cd-cc-'+w)||''}catch(e){}
   s.replaceChildren(new Option('Auto (fastest)',''),...names.map(n=>new Option(n)));s.value=names.includes(saved)?saved:''}
-function show(i){
-  closeHints();save();cur=i;cm.swapDoc(tab().doc);$('stdin').value=tab().stdin;
-  const runningHere=ctl&&activeJobDoc===tab().doc;
+function syncSessionUI(){
+  const d=tab();
+  const runningHere=!!(ctl&&d&&activeJobDoc===d.doc);
+  const ss=(()=>{try{return sess}catch(e){return null}})();
+  const sessHere=!!(ss&&d&&ss.doc===d.doc);
   if(runningHere){
     if(activeLoaderBox)$('out').replaceChildren(activeLoaderBox);
-    $('run').hidden=true;$('stop').hidden=false;$('state').textContent='Compiling…';
-  }else{
-    $('out').querySelector('.loader')?.remove();
-    $('run').hidden=false;$('stop').hidden=true;$('state').textContent='Ready';
+    else if(sessHere&&ss.shown!=null){
+      const out=$('out');out.textContent='';
+      printOut(ss.shown,echoList(ss));
+      const row=document.createElement('div');row.className='cin';
+      const last=ss.closed?'^D':(ss.lines[ss.lines.length-1]??'');
+      const sp=document.createElement('span');sp.className='cin-echo';sp.textContent='› '+last;
+      const runEl=document.createElement('span');runEl.className='cin-run';runEl.textContent='Running…';
+      row.append(sp,runEl);out.append(row);
+    }
+    $('run').hidden=true;$('stop').hidden=false;$('state').textContent=sessHere?'Running…':'Compiling…';
+    return false;
   }
+  $('out').querySelector('.loader')?.remove();
+  $('run').hidden=false;$('stop').hidden=true;
+  if(sessHere&&ss.shown!=null){
+    showWait(ss,ss.shown);
+    return true;
+  }
+  $('out').querySelector('.cin')?.remove();
+  $('state').textContent='Ready';
+  return false;
+}
+function show(i){
+  closeHints();save();cur=i;cm.swapDoc(tab().doc);$('stdin').value=tab().stdin;
   panel('out');
   if(tab().guideData)mountGuide(tab().guideData,false);else resetGuide(true);
-  refresh();save();cm.focus();
+  const waitingHere=syncSessionUI();
+  refresh();save();
+  if(!waitingHere)cm.focus();
 }
 function add(code,name){
   closeHints();save();
@@ -590,6 +626,7 @@ function close(i){
   const closedDoc=docs[i].doc;
   save();
   if(ctl&&activeJobDoc===closedDoc)stopActive();
+  else if(sess&&sess.doc===closedDoc)sess=null;
   if(closingActive){
     $('out').textContent='';
     resetGuide();
@@ -603,15 +640,16 @@ function close(i){
     $('stdin').value=tab().stdin;
     panel('out');
     if(tab().guideData)mountGuide(tab().guideData,false);else resetGuide(true);
+    syncSessionUI();
   }
   refresh();save();
 }
 
-let previewUrl='';
-addEventListener('unload',()=>{if(previewUrl)URL.revokeObjectURL(previewUrl)});
+let previewUrl='',previewOld=[];
+addEventListener('unload',()=>{previewOld.concat(previewUrl).forEach(u=>{if(u)URL.revokeObjectURL(u)})});
 function blobClick(data,type,setup,wait){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;setup(a);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),wait)}
 function openPage(h){
-  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=''}
+  if(previewUrl){previewOld.push(previewUrl);previewUrl=''}
   previewUrl=URL.createObjectURL(new Blob([h],{type:'text/html;charset=utf-8'}));
   let win=null;
   try{win=window.open(previewUrl,'_blank')}catch(e){win=null}
@@ -632,19 +670,20 @@ function openPage(h){
 const WANDBOX='https://wandbox.org/api/';
 const JUDGE0='https://ce.judge0.com/submissions';
 const JUDGE0_ID={c:50,cpp:54};
-const HEDGE_MS=1500;
+const HEDGE_MS=1000;
 const MAX_OUTPUT=200000;
+const FALLBACK_CC={c:['gcc-13.2.0-c','gcc-12.3.0-c','gcc-head-c'],cpp:['gcc-13.2.0','gcc-12.3.0','gcc-head']};
 
-let list=null,ctl=null,activeJobDoc=null;
+let list=null,ctl=null,activeJobDoc=null,sess=null,sessSeq=0;
 try{const s=JSON.parse(localStorage.getItem('cd-compilers'));if(s&&Date.now()-s.time<864e5&&Array.isArray(s.list))list=s.list}catch(e){}
 
 const ver=n=>{const p=(n.match(/\d+(\.\d+)*/)||['0'])[0].split('.');return (+p[0]||0)*1e6+(+p[1]||0)*1e3+(+p[2]||0)};
-const rank=x=>(/head/.test(x.name)?0:1e13)+(/^gcc/.test(x.name)?1e12:0)+ver(x.name);
+const rank=x=>(/(?:head|snapshot|rc|alpha|beta)/i.test(x.name)?0:1e13)+(/^gcc/.test(x.name)?1e12:0)+ver(x.name);
 const found=w=>(list||[]).filter(x=>x.language===w).sort((a,b)=>rank(b)-rank(a));
 
 const listReady=(async()=>{
   if(list)return;
-  const c=new AbortController(),to=setTimeout(()=>c.abort(),10000);
+  const c=new AbortController(),to=setTimeout(()=>c.abort(),5000);
   try{
     const r=await fetch(WANDBOX+'list.json',{signal:c.signal});
     if(!r.ok)return;
@@ -656,7 +695,7 @@ const listReady=(async()=>{
 
 /* An error that says nothing about the user's code (server, network, sandbox). */
 const INFRA_RX=/OCI runtime|crun: |runc (?:create|exec|start) failed|container_linux\.go|failed to start container|fork: (?:retry: )?Resource temporarily unavailable/i;
-const BUILD_FAIL_RX=/:\d+:\d+: (?:fatal )?error:|^(?:cc1(?:plus)?|gcc|g\+\+|clang(?:\+\+)?|collect2)[^\n]*: (?:fatal )?error|^error:|\bfatal error:|(?:^|[\/\\])ld:|undefined reference to|multiple definition of|ld returned \d/m;
+const BUILD_FAIL_RX=/:\d+:\d+: (?:fatal )?error:|^(?:cc1(?:plus)?|gcc|g\+\+|clang(?:\+\+)?|collect2)[^\n]*: (?:fatal )?error|^error:|\bfatal error:|(?:^|[\/\\])ld:|undefined reference to|multiple definition of|ld returned \d|sorry, unimplemented|internal compiler error|compilation terminated|\bunimplemented\b/m;
 
 async function getJSON(url,options){
   const r=await fetch(url,options);
@@ -666,14 +705,15 @@ async function getJSON(url,options){
 
 async function viaWandbox(compiler,job,signal){
   const d=await getJSON(WANDBOX+'compile.json',{method:'POST',signal,headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({compiler,code:job.code,stdin:job.stdin,'compiler-option-raw':job.flags.join('\n'),save:false})});
+    body:JSON.stringify({compiler,code:job.send||job.code,stdin:job.stdin,'compiler-option-raw':job.flags.join('\n'),save:false})});
   const log=d.compiler_error||d.compiler_message||d.compiler_output||'';
   const output=d.program_message||((d.program_output||'')+(d.program_error||''));
   const exit=d.status==null||d.status===''?null:String(d.status);
   if(!output&&INFRA_RX.test(log+'\n'+(d.signal||'')))throw Error('Compiler sandbox failed to start.');
   if(exit===null&&!d.signal&&!log&&!output)throw Error('Compiler returned an empty reply.');
-  const failed=!output&&!d.signal&&exit!=='0'&&BUILD_FAIL_RX.test(log);
-  return {failed,log,output,exit,signal:d.signal||'',engine:compiler};
+  const failed=!output&&!d.signal&&exit!=='0'&&!INFRA_RX.test(log)&&(BUILD_FAIL_RX.test(log)||!!log.trim());
+  const sig=d.signal==='Killed'?'Killed (time or memory limit exceeded, check for an infinite loop)':(d.signal||'');
+  return {failed,log,output,exit,signal:sig,engine:compiler};
 }
 
 const toB64=s=>{const b=new TextEncoder().encode(s);let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(t)};
@@ -683,7 +723,7 @@ async function viaJudge0(job,signal){
   /* the backup runs GCC 9, which spells the newer C++ standards gnu++2a */
   const options=job.flags.join(' ').replace(/=(gnu|c)\+\+(20|23|2b|2c)\b/,'=$1++2a');
   let d=await getJSON(JUDGE0+'?base64_encoded=true&wait=true',{method:'POST',signal,headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({language_id:JUDGE0_ID[job.lang],source_code:toB64(job.code),stdin:toB64(job.stdin),compiler_options:options,cpu_time_limit:10,wall_time_limit:15})});
+    body:JSON.stringify({language_id:JUDGE0_ID[job.lang],source_code:toB64(job.send||job.code),stdin:toB64(job.stdin),compiler_options:options,cpu_time_limit:10,wall_time_limit:15})});
   for(let i=0;i<20&&d.token&&(!d.status||d.status.id<3);i++){
     await sleep(1000,signal);
     d=await getJSON(JUDGE0+'/'+encodeURIComponent(d.token)+'?base64_encoded=true',{signal});
@@ -692,11 +732,13 @@ async function viaJudge0(job,signal){
   if(!id||id<3||id>12)throw Error('Backup compiler could not run the program.');
   const failed=id===6;
   const output=failed?'':fromB64(d.stdout)+fromB64(d.stderr);
+  const log=fromB64(d.compile_output);
   const SIG={4:'Illegal instruction',6:'Aborted',8:'Floating point exception',9:'Killed',11:'Segmentation fault',24:'CPU time limit exceeded',25:'File size limit exceeded'};
   const NAMED={5:'Time limit exceeded',7:'Segmentation fault',8:'File size limit exceeded',9:'Floating point exception',10:'Aborted'};
   const signalText=d.exit_signal?(SIG[d.exit_signal]||'Signal '+d.exit_signal):(NAMED[id]||'');
+  if(!output&&INFRA_RX.test(log+'\n'+signalText))throw Error('Backup compiler sandbox failed to start.');
   const exit=failed?null:String(d.exit_code!=null?d.exit_code:(id===3?0:1));
-  return {failed,log:fromB64(d.compile_output),output,exit,signal:signalText,engine:'Judge0 backup (GCC 9)'};
+  return {failed,log,output,exit,signal:signalText,engine:'Judge0 backup (GCC 9)'};
 }
 
 function sleep(ms,signal){
@@ -755,15 +797,42 @@ function buildFlags(k,userFlags){
     ...userFlags,'-lm','-pthread'];
 }
 
-function compile(job,signal){
+function compileRaw(job,signal){
   const language=job.lang==='c'?'C':'C++';
   const names=found(language).map(x=>x.name);
-  const latest=names[0]||(job.lang==='c'?'gcc-head-c':'gcc-head');
-  const second=names[1]||(job.lang==='c'?'gcc-head-c':'gcc-head');
+  const fb=FALLBACK_CC[job.lang]||FALLBACK_CC.cpp;
+  const pool=names.length?names:fb;
+  const latest=pool[0];
+  const second=pool[1]||(fb.find(n=>n!==latest)||'');
+  const third=!names.length&&fb[2]&&fb[2]!==latest&&fb[2]!==second?fb[2]:'';
   const wandbox=(name,ms=12000)=>({timeout:ms,run:s=>viaWandbox(name,job,s)});
   /* a compiler picked by hand is never swapped for another one */
-  if(job.compiler)return race([wandbox(job.compiler,15000),wandbox(job.compiler,15000)],signal,1e9);
-  return race([wandbox(latest),{timeout:12000,weak:true,run:s=>viaJudge0(job,s)},wandbox(second)],signal,HEDGE_MS);
+  if(job.compiler)return race([wandbox(job.compiler,15000)],signal,1e9);
+  const attempts=[wandbox(latest),{timeout:12000,weak:true,run:s=>viaJudge0(job,s)}];
+  if(second&&second!==latest)attempts.push(wandbox(second));
+  if(third)attempts.push(wandbox(third));
+  return race(attempts,signal,HEDGE_MS);
+}
+
+/* in-memory result cache: identical language + compiler + flags + code + input returns at once */
+const RCACHE=new Map();
+function isCacheableResult(r){
+  if(!r)return false;
+  if(/Killed|time|limit|aborted|unavailable/i.test(r.signal||''))return false;
+  if(INFRA_RX.test((r.log||'')+'\n'+(r.signal||'')))return false;
+  if(r.failed&&!r.log&&!r.output)return false;
+  if(r.exit==null&&!r.signal&&!r.log&&!r.output)return false;
+  return true;
+}
+function compile(job,signal){
+  const scope=job.cacheTag||'batch';
+  const key=[scope,job.lang,job.compiler,job.flags.join(' '),job.stdin,job.send||job.code].join('\u0001');
+  const hit=RCACHE.get(key);
+  if(hit)return Promise.resolve({...hit});
+  return compileRaw(job,signal).then(r=>{
+    if(isCacheableResult(r)){RCACHE.set(key,{...r});if(RCACHE.size>80)RCACHE.delete(RCACHE.keys().next().value)}
+    return r;
+  });
 }
 
 /* ===== loader and output ===== */
@@ -790,7 +859,7 @@ function hideLoader(){
   $('out').querySelector('.loader')?.remove();
   $('run').hidden=false;$('stop').hidden=true;$('state').textContent='Ready';
 }
-function stopActive(){if(ctl){ctl.abort();ctl=null}activeJobDoc=null;hideLoader()}
+function stopActive(){sess=null;if(ctl){ctl.abort();ctl=null}activeJobDoc=null;hideLoader()}
 
 function panel(view){
   closeHints();
@@ -829,9 +898,14 @@ const STD_HEADERS={
   binary_search:'<algorithm>',lower_bound:'<algorithm>',upper_bound:'<algorithm>',next_permutation:'<algorithm>',fill:'<algorithm>',
   pair:'<utility>',make_pair:'<utility>',move:'<utility>',
   map:'<map>',unordered_map:'<unordered_map>',set:'<set>',unordered_set:'<unordered_set>',
-  queue:'<queue>',priority_queue:'<queue>',stack:'<stack>',deque:'<deque>'
+  queue:'<queue>',priority_queue:'<queue>',stack:'<stack>',deque:'<deque>',
+  setw:'<iomanip>',setprecision:'<iomanip>',setfill:'<iomanip>',setbase:'<iomanip>',fixed:'<iostream>',
+  stringstream:'<sstream>',istringstream:'<sstream>',ostringstream:'<sstream>',
+  ifstream:'<fstream>',ofstream:'<fstream>',fstream:'<fstream>',
+  accumulate:'<numeric>',iota:'<numeric>',partial_sum:'<numeric>',gcd:'<numeric>',lcm:'<numeric>',inner_product:'<numeric>',adjacent_difference:'<numeric>',
+  bitset:'<bitset>'
 };
-const CPP_STD_NAMES=new Set(['cout','cin','cerr','clog','endl','vector','string','getline','to_string','stoi','stoll','stod','sort','reverse','max','min','swap','find','count','binary_search','lower_bound','upper_bound','next_permutation','fill','pair','make_pair','move','map','unordered_map','set','unordered_set','queue','priority_queue','stack','deque']);
+const CPP_STD_NAMES=new Set(['setw','setprecision','setfill','setbase','fixed','stringstream','istringstream','ostringstream','ifstream','ofstream','fstream','accumulate','iota','partial_sum','gcd','lcm','inner_product','adjacent_difference','bitset','cout','cin','cerr','clog','endl','vector','string','getline','to_string','stoi','stoll','stod','sort','reverse','max','min','swap','find','count','binary_search','lower_bound','upper_bound','next_permutation','fill','pair','make_pair','move','map','unordered_map','set','unordered_set','queue','priority_queue','stack','deque']);
 
 function typeToFmt(rawType,isScanf){
   const t=rawType.replace(/\b(?:const|volatile|restrict)\b/g,'').replace(/\s+/g,' ').trim();
@@ -1297,7 +1371,7 @@ function gHasHeader(code,hdr,lang){
   return false;
 }
 
-function humanizeDiagnostic(d,lines,lang,lex){
+function humanizeBase(d,lines,lang,lex){
   const msg=d.message;
   const cleanMsg=msg.replace(/\s*\[-[^\]]+\]\s*$/,'').trim();
   const getLine=n=>(n>=1&&n<=lines.length)?lines[n-1]:'';
@@ -1335,7 +1409,7 @@ function humanizeDiagnostic(d,lines,lang,lex){
         if(nt){nextNonEmpty={line:ln,text:nt};break}
       }
       const incomplete=tail.insertCol>0&&!/[;,{}:\\]$/.test(p)&&!/^#/.test(p)&&!/^(?:if|else|for|while|switch|do)\b/.test(p)&&!(nextNonEmpty&&isMultiLineContinuation(p,nextNonEmpty.text));
-      const looksLikeAssignOrCall=/=|\b(?:return|printf|scanf|cout|cin|int|long|float|double|char|bool|auto|string|vector)\b|\)\s*$/.test(p)&&!/^(?:if|for|while|switch)\s*\(/.test(p)&&!/^(?:int|void|float|double|char|long|bool|auto)\s+\w+\s*\([^;]*\)\s*$/.test(p);
+      const looksLikeAssignOrCall=/=|\+\+\s*$|--\s*$|^(?:break|continue)\s*$|\b(?:return|printf|scanf|cout|cin|int|long|float|double|char|bool|auto|string|vector)\b|\)\s*$/.test(p)&&!/^(?:if|for|while|switch)\s*\(/.test(p)&&!/^(?:int|void|float|double|char|long|bool|auto)\s+\w+\s*\([^;]*\)\s*$/.test(p);
       const prevParensBalanced=(p.match(/\(/g)||[]).length===(p.match(/\)/g)||[]).length&&(p.match(/\[/g)||[]).length===(p.match(/\]/g)||[]).length;
       if(incomplete&&looksLikeAssignOrCall&&prevParensBalanced){
         targetLine=prev.line;
@@ -1455,7 +1529,12 @@ function humanizeDiagnostic(d,lines,lang,lex){
     const callAtCol=gCallInfo(curSrc,lex&&d.line>=1?lex.strippedLines[d.line-1]:null,{col:(d.col||1)-1});
     const isScanf=callAtCol?/scanf$/.test(callAtCol.fn):/\b[fs]?scanf\s*\(/.test(curSrc);
     const missingAmp=isScanf&&/\*/.test(expType)&&!/\*/.test(actType);
-    if(missingAmp){
+    const extraAmp=!isScanf&&callAtCol&&/\*/.test(actType)&&!/\*/.test(expType)&&/^\s*&(?!&)/.test(callAtCol.rawArgs[+argNum-1]||'');
+    if(extraAmp){
+      title=`Remove the "&" in printf`;
+      why=`<code>printf</code> prints <strong>values</strong>, not addresses. On <strong>Line ${d.line}</strong>, argument ${argNum} starts with <code>&amp;</code>, so you handed it the variable's memory address (<code>${escapeHtml(actType)}</code>) while <code>${escapeHtml(spec)}</code> expects a plain value (<code>${escapeHtml(expType)}</code>). Only <code>scanf</code> needs <code>&amp;</code>.`;
+      fix=`Delete the <code>&amp;</code> in front of the variable: <code>printf("${escapeHtml(spec)}", x)</code>.`;
+    }else if(missingAmp){
       const fmtIdx=(callAtCol&&callAtCol.fi>=0)?callAtCol.fi:0;
       const varNum=Math.max(1,(+argNum-1)-fmtIdx);
       title=`Missing "&" Address Symbol in scanf`;
@@ -1950,7 +2029,7 @@ const G_KB=[
 ];
 
 /* Turn a basic diagnostic card into a rich guide card (steps, fixes, insights, context) */
-function enrichCard(c,d,lines,lang,code,lex){
+function enrichBase(c,d,lines,lang,code,lex){
   const msg=c.raw||'',row=n=>(n>=1&&n<=lines.length)?lines[n-1]:'';
   const sRow=n=>(lex&&n>=1&&n<=lex.strippedLines.length)?lex.strippedLines[n-1]:row(n);
   Object.assign(c,{category:'Compiler',confidence:'medium',steps:[],fixes:[],related:[],learn:'',insights:[],fn:d.fn||'',cascade:false,cascadeNote:'',ghost:'',mark:null,ctx:[],open:false,applied:false});
@@ -2113,8 +2192,16 @@ function enrichCard(c,d,lines,lang,code,lex){
     const isScanf=callGuess?/scanf$/.test(callGuess.fn):/\b[fs]?scanf\s*\(/.test(sLine);
     const ci=gCallInfo(line,sLine,{col:(c.targetCol||1)-1,family:isScanf?'scanf':'printf'});
     const missingAmp=isScanf&&/\*/.test(expType)&&!/\*/.test(actType);
+    const extraAmp=!isScanf&&ci&&ci.fi>=0&&/\*/.test(actType)&&!/\*/.test(expType)&&/^\s*&(?!&)/.test(ci.rawArgs[+argNum-1]||'');
     if(ci&&ci.fi>=0){
-      if(missingAmp){
+      if(extraAmp){
+        const idx=+argNum-1,rawArg=ci.rawArgs[idx];
+        if(ci.argOffsets[idx]){
+          const at=ci.argOffsets[idx].start+(rawArg.match(/^\s*/)||[''])[0].length;
+          addSpanFix('Remove &',at,at+1,'',T);
+        }
+        c.learn='<code>printf</code> only reads the value, so it takes <code>x</code>, not <code>&amp;x</code>. Only <code>scanf</code> needs the address, because it stores the input <em>into</em> the variable.';
+      }else if(missingAmp){
         const idx=+argNum-1;
         if(idx>ci.fi&&idx<ci.rawArgs.length&&ci.argOffsets[idx]){
           const rawArg=ci.rawArgs[idx],trimmedArg=rawArg.trim();
@@ -3156,6 +3243,59 @@ function buildErrorGuide(r,job){
   return {cards,doc:job.doc,lang:job.lang,headline,sub,summary,insights,plan,meta,filter:'root',applied:0,planOpen:false};
 }
 
+/* extra rules: reversed stream operators, main() without int, missing ; after do { } while () */
+function gExtraMatch(d,lines){
+  const msg=(d.message||'')+' '+((d.rawMessages||[]).join(' ')),T=d.line||1;
+  const scan=(rx,from,to,skip)=>{for(let n=Math.max(1,from);n<=Math.min(lines.length,to);n++){const m=rx.exec(lines[n-1]);if(m&&!(skip&&skip(lines[n-1])))return {n,m}}return null};
+  const stmtEnd=(l,from)=>{const e=l.indexOf(';',from);return e<0?l.length:e};
+  let f;
+  if(/operator>>/.test(msg)&&/ostream|cout|cerr|clog/.test(msg)&&(f=scan(/\b(?:std\s*::\s*)?(?:cout|cerr|clog)\s*>>/,T-2,T+2))){
+    const l=lines[f.n-1],a=f.m.index,e=stmtEnd(l,a);
+    return {n:f.n,start:a,end:e,replacement:l.slice(a,e).replace(/>>/g,'<<'),label:'Change >> to <<',
+      title:'Wrong Arrow for Printing: Use << with cout',
+      why:`<code>cout</code> sends data <strong>out</strong> to the screen, so it needs <code>&lt;&lt;</code>. You wrote <code>&gt;&gt;</code>, which is the arrow used to read input with <code>cin</code>.`,
+      fix:`On <strong>Line ${f.n}</strong> change every <code>&gt;&gt;</code> after <code>cout</code> to <code>&lt;&lt;</code>.`,
+      steps:['Look at <strong>line '+f.n+'</strong>.','Printing uses <code>cout &lt;&lt; value</code>.','Replace each <code>&gt;&gt;</code> with <code>&lt;&lt;</code> and run again.']};
+  }
+  if(/operator<</.test(msg)&&/istream|cin/.test(msg)&&(f=scan(/\b(?:std\s*::\s*)?cin\s*<</,T-2,T+2))){
+    const l=lines[f.n-1],a=f.m.index,e=stmtEnd(l,a);
+    return {n:f.n,start:a,end:e,replacement:l.slice(a,e).replace(/<</g,'>>'),label:'Change << to >>',
+      title:'Wrong Arrow for Reading: Use >> with cin',
+      why:`<code>cin</code> reads data <strong>in</strong> from the keyboard, so it needs <code>&gt;&gt;</code>. You wrote <code>&lt;&lt;</code>, which is the arrow used for printing with <code>cout</code>.`,
+      fix:`On <strong>Line ${f.n}</strong> change every <code>&lt;&lt;</code> after <code>cin</code> to <code>&gt;&gt;</code>.`,
+      steps:['Look at <strong>line '+f.n+'</strong>.','Reading uses <code>cin &gt;&gt; variable</code>.','Replace each <code>&lt;&lt;</code> with <code>&gt;&gt;</code> and run again.']};
+  }
+  if(/forbids declaration of .{0,3}main.{0,3} with no type|return type defaults to .{0,3}int/.test(msg)&&(f=scan(/^(\s*)main\s*\(/,1,lines.length))){
+    return {n:f.n,start:f.m[1].length,end:f.m[1].length,replacement:'int ',label:'Add int before main',
+      title:'main() Needs a Return Type',
+      why:`Every C and C++ program starts at <code>main</code>, and it must say what it gives back. Write <code>int main()</code> so the program can return <code>0</code> when it finishes well.`,
+      fix:`Put <code>int</code> in front of <code>main</code> on <strong>Line ${f.n}</strong>.`,
+      steps:['Go to <strong>line '+f.n+'</strong>.','Change <code>main(...)</code> to <code>int main(...)</code>.','Make sure it ends with <code>return 0;</code>.']};
+  }
+  if(/expected .{0,3};/.test(msg)&&(f=scan(/\}\s*while\s*\(.*\)\s*(?:\/\/.*)?$/,T-2,T))){
+    const l=f.m[0],i=l.lastIndexOf(')')+1;
+    return {n:f.n,start:i,end:i,replacement:';',label:'Add ; after while (...)',
+      title:'Missing Semicolon After do-while',
+      why:`A <code>do { ... } while (condition)</code> loop is a single statement, so it must end with a <code>;</code> after the closing parenthesis. Other loops do not need it, this one does.`,
+      fix:`Add <code>;</code> right after <code>while (...)</code> on <strong>Line ${f.n}</strong>.`,
+      steps:['Find the <code>while (...)</code> that closes your <code>do</code> block on <strong>line '+f.n+'</strong>.','Type <code>;</code> right after the <code>)</code>.','Run again.']};
+  }
+  return null;
+}
+function humanizeDiagnostic(d,lines,lang,lex){
+  const c=humanizeBase(d,lines,lang,lex);
+  try{const x=gExtraMatch(d,lines);if(x){c.title=x.title;c.why=x.why;c.fix=x.fix;c.targetLine=x.n;c.targetCol=x.start+1;c.codeLine=lines[x.n-1]||'';c.tip='';c.extra=x}}catch(e){}
+  return c;
+}
+function enrichCard(c,d,lines,lang,code,lex){
+  const out=enrichBase(c,d,lines,lang,code,lex)||c;
+  try{const x=out.extra;if(x){
+    out.category='Syntax';out.confidence='high';out.steps=x.steps;
+    out.fixes.unshift(gMakePatch({type:'replace-span',line:x.n,startCol:x.start,endCol:x.end,expectedSpan:lines[x.n-1].slice(x.start,x.end),replacement:x.replacement,label:x.label},lines));
+  }}catch(e){}
+  return out;
+}
+
 function showErrorGuide(r,job){
   const data=buildErrorGuide(r,job);
   if(!data){
@@ -3198,13 +3338,15 @@ function renderResult(r,job){
   showErrorGuide(r,job);
   if(!isCurrent)return;
   if(r.failed){
-    print('Compilation failed. Open the Error Guide tab for a plain-English explanation and fix.','err');
+    const note=print('Compilation failed. Open the Error Guide tab for a plain-English explanation and fix.','err go');
+    note.title='Open the Error Guide';note.style.cursor='pointer';
+    note.onclick=()=>{if(!$('tGuide').hidden)$('tGuide').click()};
     $('state').textContent='Build failed';
     return;
   }
   if(r.output){
     const text=r.output.length>MAX_OUTPUT?r.output.slice(0,MAX_OUTPUT)+'\n… [output truncated after 200 KB]':r.output;
-    print(text);
+    printOut(text,job&&job.echo);
   }else{
     print('(no output)','dim');
   }
@@ -3215,9 +3357,114 @@ function renderResult(r,job){
   $('state').textContent=r.signal?'Stopped':(r.exit&&r.exit!=='0'?'Exit '+r.exit:'Done');
 }
 
+/* ===== Interactive console (terminal-style input) =====
+   Programs that read input run as a live session. Each step runs the real GCC build twice at the same time:
+   A = the lines typed so far, B = the same plus one extra line. If B prints something different, the program
+   was waiting for more input, and the point where the outputs split is exactly where the prompt stops.
+   Typed lines are echoed at that point, so the transcript looks like a normal terminal. Ctrl+D ends input. */
+function usesInput(code){let s=code;try{s=gStrip(code)}catch(e){}return /\b(?:scanf|vscanf|getchar|getchar_unlocked|gets|gets_s|getwchar|cin)\b/.test(s)||/\b(?:fgets|fgetc|getc|fread|fscanf|vfscanf|getline)\s*\([^;]*\bstdin\b/.test(s)}
+function printOut(text,echo){
+  text=String(text==null?'':text);
+  const e=document.createElement('div');let i=0;
+  const list=(echo||[]).map(c=>({pos:Math.min(Math.max(+c.pos||0,0),text.length),text:String(c.text==null?'':c.text)})).sort((a,b)=>a.pos-b.pos);
+  for(const c of list){
+    const pos=Math.max(c.pos,i);
+    if(pos>i)e.append(text.slice(i,pos));
+    const sp=document.createElement('span');sp.className='cin-echo';sp.textContent=c.text;e.append(sp);i=pos;
+  }
+  if(i<text.length)e.append(text.slice(i));
+  $('out').append(e);return e;
+}
+const echoList=s=>s.lines.map((t,j)=>s.cuts[j]==null?null:{pos:s.cuts[j],text:t+'\n'}).filter(Boolean).concat(s.eofAt!=null?[{pos:s.eofAt,text:'^D\n'}]:[]);
+function showWait(s,shown){
+  const out=$('out');out.textContent='';
+  printOut(shown,echoList(s));
+  const row=document.createElement('div');row.className='cin';
+  row.innerHTML='<b>›</b><input autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type input and press Enter…" aria-label="Program input"><button class="g-btn sm" title="Send end-of-input (Ctrl+D)">End input</button>';
+  out.append(row);
+  const inp=row.querySelector('input');
+  $('state').textContent='Waiting for input…';
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();feed(s,inp.value)}else if(e.ctrlKey&&e.key.toLowerCase()==='d'){e.preventDefault();feed(s,null)}};
+  inp.onpaste=e=>{const t=e.clipboardData&&e.clipboardData.getData('text');if(t&&/[\r\n]/.test(t)){e.preventDefault();feed(s,t.replace(/\r\n?/g,'\n').replace(/\n$/,''))}};
+  row.querySelector('button').onclick=()=>feed(s,null);
+  inp.focus();out.scrollTop=out.scrollHeight;
+}
+/* line numbers stay the same (#line 1); stdout is unbuffered so a prompt is never lost at end-of-input or a crash */
+const WAIT_MK='\x01CDWAIT\x01',ARM_MK='\x01CDARMED\x01';
+const UNBUF=hook=>[
+  '#ifndef _GNU_SOURCE','#define _GNU_SOURCE','#endif',
+  hook?'#define CD_WAIT 1':'',
+  '#include <stdio.h>','#include <unistd.h>',
+  '__attribute__((constructor,unused)) static void cd_unbuf(void){setvbuf(stdout,0,_IONBF,0);}',
+  '#ifdef __cplusplus','#include <iostream>',
+  'static struct cd_ustream{cd_ustream(){std::cout<<std::unitbuf;std::cerr<<std::unitbuf;}} cd_ustream_ __attribute__((unused));',
+  '#endif',
+  '#if defined(CD_WAIT) && defined(__GLIBC__)',
+  '__attribute__((unused)) static ssize_t cd_rd(void*c,char*b,size_t n){(void)c;ssize_t r=read(0,b,n);if(r>0)return r;fflush(stdout);fflush(stderr);{static const char m[]="\\x01" "CDWAIT\\x01";(void)!write(2,m,sizeof m-1);}_exit(0);}',
+  '__attribute__((constructor,unused)) static void cd_hook(void){cookie_io_functions_t f={cd_rd,0,0,0};FILE*h=fopencookie(0,"r",f);if(h){static const char a[]="\\x01" "CDARMED\\x01";stdin=h;(void)!write(2,a,sizeof a-1);}}',
+  '#endif',
+  '#line 1',''].join('\n');
+async function advance(s,myCtl,t0){
+  const stdin=s.lines.length?s.lines.join('\n')+'\n':'';
+  let src=s.job.code;try{src=gStrip(src)}catch(e){}
+  /* the hook replaces stdin, which std::cin does not use, so cin programs keep the two-run check */
+  const hook=!s.closed&&!/\bcin\b/.test(src);
+  const base={...s.job,stdin,send:UNBUF(hook)+s.job.code};
+  const quiet=e=>{if(e.name==='AbortError')throw e;return null};
+  const again=async f=>{try{return await f()}catch(e){if(e.name==='AbortError')throw e;await sleep(250,myCtl.signal);return f()}};
+  const probe=()=>compile({...base,stdin:stdin+'1\n2\n',send:UNBUF(false)+s.job.code},myCtl.signal);
+  const A=again(()=>compile(base,myCtl.signal));
+  const B=(s.closed||hook)?Promise.resolve(null):again(probe).catch(quiet);
+  let [a,b]=await Promise.all([A,B]);
+  if(myCtl.signal.aborted)return;
+  const armed=a.output.includes(ARM_MK);
+  a={...a,output:a.output.split(ARM_MK).join('')};
+  const wi=a.output.indexOf(WAIT_MK);
+  if(wi>=0)a.output=a.output.slice(0,wi);
+  /* hook not active (not glibc): fall back to the two-run check */
+  if(hook&&!armed&&wi<0&&!a.failed)b=await again(probe).catch(quiet);
+  if(myCtl.signal.aborted)return;
+  a.ms=performance.now()-t0;
+  if(ctl===myCtl){ctl=null;activeJobDoc=null;hideLoader()}
+  if(hook&&wi>=0&&!a.failed){
+    s.cuts[s.lines.length]=wi;s.shown=a.output;
+    showWait(s,s.shown);return;
+  }
+  const same=!b||b.failed||(b.output===a.output&&b.exit===a.exit&&b.signal===a.signal);
+  if(a.failed||s.closed||same){
+    if(s.closed&&s.eofAt==null)s.eofAt=Math.min(s.cuts[s.lines.length]==null?a.output.length:s.cuts[s.lines.length],a.output.length);
+    sess=null;renderResult(a,{...base,code:s.job.code,echo:echoList(s)});return;
+  }
+  let p=0;const n=Math.min(a.output.length,b.output.length);
+  while(p<n&&a.output.charCodeAt(p)===b.output.charCodeAt(p))p++;
+  s.cuts[s.lines.length]=p;
+  s.shown=a.output.slice(0,p);
+  showWait(s,s.shown);
+}
+function sessFail(my,e,job){
+  if(ctl===my){ctl=null;activeJobDoc=null;hideLoader()}
+  if(e.name==='AbortError'||my.signal.aborted)return;
+  if(tab()&&tab().doc===job.doc){$('out').textContent='';print(e.message||'Could not reach the compiler service.','err');$('state').textContent='Error'}
+}
+async function feed(s,text){
+  if(sess!==s||!tab()||tab().doc!==s.doc)return;
+  const row=$('out').querySelector('.cin');
+  const at=s.cuts[s.lines.length];
+  if(text===null){s.closed=true;s.eofAt=at}
+  else{
+    /* every pushed line shares the same echo position, so cuts and lines never drift apart */
+    for(const t of text.replace(/\r\n?/g,'\n').split('\n')){if(at!=null)s.cuts[s.lines.length]=at;s.lines.push(t)}
+  }
+  if(row){const sp=document.createElement('span');sp.className='cin-echo';sp.textContent='› '+(text===null?'^D':text.replace(/\n/g,' ↵ '));const run=document.createElement('span');run.className='cin-run';run.textContent='Running…';row.replaceChildren(sp,run)}
+  const my=new AbortController();ctl=my;activeJobDoc=s.doc;
+  $('run').hidden=true;$('stop').hidden=false;$('state').textContent='Running…';
+  try{await advance(s,my,performance.now())}catch(e){sessFail(my,e,s.job)}
+}
+
 /* ===== run ===== */
 async function run(){
   closeHints();
+  sess=null;
   if(ctl)stopActive();
   const d=tab(),code=cm.getValue(),k=langOf(d);
   if(!code.trim())return toast('Write some code first');
@@ -3254,9 +3501,13 @@ async function run(){
   const t0=performance.now();
 
   try{
-    await listReady;
-    if(tab())fill();
     if(myCtl.signal.aborted)return;
+    if(usesInput(code)){
+      const given=job.stdin.replace(/\r\n?/g,'\n').replace(/\n$/,'');
+      sess={job,doc:d.doc,lines:given?given.split('\n'):[],cuts:[],closed:false,eofAt:null};
+      await advance(sess,myCtl,t0);
+      return;
+    }
     const r=await compile(job,myCtl.signal);
     if(myCtl.signal.aborted)return;
     r.ms=performance.now()-t0;
@@ -3300,6 +3551,7 @@ $('redo').onclick=()=>{cm.redo();cm.focus()};
 $('clear').onclick=()=>{const v=cm.getValue();if(!v)return toast('Already empty');tab().backup=v;cm.setValue('');resetGuide();save();toast('Cleared — undo with Ctrl+Z or More → Restore code')};
 $('restore').onclick=()=>{if(!tab().backup)return toast('Nothing saved to restore');cm.setValue(tab().backup);toast('Code restored')};
 $('wipe').onclick=()=>{
+  if(sess&&!$('out').hidden){stopActive();$('state').textContent='Ready'}
   if(!$('guide').hidden){
     if(tab()?.guideData){
       for(const c of tab().guideData.cards)c.open=false;
