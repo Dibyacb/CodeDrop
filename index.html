@@ -134,6 +134,7 @@ li.CodeMirror-hint-active{background:var(--accent);color:#fff}
 .g-frame{border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow-x:auto;font:12.5px/1.65 "JetBrains Mono",Consolas,Menlo,monospace}
 .g-r{display:flex;min-width:max-content}
 .g-r[data-ln]{cursor:pointer}
+.g-r[data-ln]:hover .g-n{color:var(--text)}
 .g-n{flex:none;width:42px;padding:0 9px;text-align:right;color:var(--mut);user-select:none;background:color-mix(in srgb,var(--mut) 8%,transparent)}
 .g-t{padding:0 12px;white-space:pre;flex:1}
 .g-r.hit{background:color-mix(in srgb,var(--sc) 12%,transparent)}
@@ -256,18 +257,20 @@ li.CodeMirror-hint-active{background:var(--accent);color:#fff}
   .g-badge{min-width:17px;height:17px;padding:0 4px;font-size:10px}
 }
 @media(max-width:700px) and (max-height:480px){.head{height:40px}}
-.cin{display:flex;gap:8px;align-items:center;margin:2px 0;padding:2px 0;border:0;border-radius:0;background:transparent}
-.cin:focus-within{border-color:transparent;background:transparent;box-shadow:none}
-.cin input{width:100%}
-.cin input::placeholder{color:var(--mut);opacity:.65}
-.cin-run{margin-left:auto;font-size:12px;color:var(--mut);animation:cdpulse 1s ease-in-out infinite}
+.cin{display:inline-flex;gap:8px;align-items:baseline;max-width:100%;vertical-align:baseline;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.cin:focus-within{border:0;background:transparent;box-shadow:none}
+.cin input{flex:0 1 auto;min-width:10ch;width:10ch;max-width:100%}
+.cin input::placeholder{color:var(--mut);opacity:.55}
+.cin-run{margin-left:8px;font-size:12px;color:var(--mut);animation:cdpulse 1s ease-in-out infinite}
 @keyframes cdpulse{50%{opacity:.35}}
-.cin b{color:var(--mut);font-weight:700;font-size:1.1em;line-height:1;user-select:none}
-.cin input{flex:1;min-width:0;border:0;background:transparent;padding:0;font:inherit;outline:0;caret-color:var(--text);color:var(--text)}
-.cin .g-btn{flex:none;border:1px solid var(--line);background:var(--bar);color:var(--mut);border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer}
-.cin .g-btn:hover{background:#8882;color:var(--text)}
-.cin:not(:has(input)){padding:2px 0;background:transparent;border-color:transparent}
-.cin-echo{color:var(--text);font-weight:600;background:color-mix(in srgb,var(--mut) 14%,transparent);border-radius:3px;padding:0 3px}
+.cin b{color:var(--mut);font-weight:700;font-size:1em;line-height:inherit}
+:root[data-theme=light] .cin b{color:var(--mut)}
+.cin input{border:0;border-radius:0;background:transparent;padding:0;font:inherit;outline:0;box-shadow:none;caret-color:var(--text);color:var(--text)}
+.cin .g-btn{flex:none;border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:4px;padding:1px 10px;font-size:12px;font-weight:500;cursor:pointer}
+.cin .g-btn:hover{filter:none;background:#8882;color:var(--text)}
+.cin:not(:has(input)){padding:0;background:transparent;border-color:transparent}
+.cin-echo{color:var(--text);font-weight:inherit;background:transparent;border:0;border-radius:0;padding:0;text-decoration:none}
+:root[data-theme=light] .cin-echo{color:var(--text)}
 </style>
 </head>
 <body>
@@ -567,42 +570,20 @@ function fill(){const w=L[tab().lang][3],s=$('cc');$('ccRow').hidden=!w;if(!w)re
   const names=found(w).map(x=>x.name),key=w+names.length;if(s.dataset.w===key)return;s.dataset.w=key;
   let saved='';try{saved=localStorage.getItem('cd-cc-'+w)||''}catch(e){}
   s.replaceChildren(new Option('Auto (fastest)',''),...names.map(n=>new Option(n)));s.value=names.includes(saved)?saved:''}
-function syncSessionUI(){
-  const d=tab();
-  const runningHere=!!(ctl&&d&&activeJobDoc===d.doc);
-  const ss=(()=>{try{return sess}catch(e){return null}})();
-  const sessHere=!!(ss&&d&&ss.doc===d.doc);
-  if(runningHere){
-    if(activeLoaderBox)$('out').replaceChildren(activeLoaderBox);
-    else if(sessHere&&ss.shown!=null){
-      const out=$('out');out.textContent='';
-      printOut(ss.shown,echoList(ss));
-      const row=document.createElement('div');row.className='cin';
-      const last=ss.closed?'^D':(ss.lines[ss.lines.length-1]??'');
-      const sp=document.createElement('span');sp.className='cin-echo';sp.textContent='› '+last;
-      const runEl=document.createElement('span');runEl.className='cin-run';runEl.textContent='Running…';
-      row.append(sp,runEl);out.append(row);
-    }
-    $('run').hidden=true;$('stop').hidden=false;$('state').textContent=sessHere?'Running…':'Compiling…';
-    return false;
-  }
-  $('out').querySelector('.loader')?.remove();
-  $('run').hidden=false;$('stop').hidden=true;
-  if(sessHere&&ss.shown!=null){
-    showWait(ss,ss.shown);
-    return true;
-  }
-  $('out').querySelector('.cin')?.remove();
-  $('state').textContent='Ready';
-  return false;
-}
 function show(i){
   closeHints();save();cur=i;cm.swapDoc(tab().doc);$('stdin').value=tab().stdin;
+  const runningHere=ctl&&activeJobDoc===tab().doc;
+  if(runningHere){
+    if(activeLoaderBox)$('out').replaceChildren(activeLoaderBox);
+    $('run').hidden=true;$('stop').hidden=false;$('state').textContent='Compiling…';
+  }else{
+    $('out').querySelector('.loader')?.remove();
+    $('run').hidden=false;$('stop').hidden=true;$('state').textContent='Ready';
+  }
   panel('out');
   if(tab().guideData)mountGuide(tab().guideData,false);else resetGuide(true);
-  const waitingHere=syncSessionUI();
-  refresh();save();
-  if(!waitingHere)cm.focus();
+  syncSession();
+  refresh();save();cm.focus();
 }
 function add(code,name){
   closeHints();save();
@@ -625,8 +606,8 @@ function close(i){
   const closingActive=i===cur;
   const closedDoc=docs[i].doc;
   save();
+  try{if(sess&&sess.doc===closedDoc)sess=null}catch(e){}
   if(ctl&&activeJobDoc===closedDoc)stopActive();
-  else if(sess&&sess.doc===closedDoc)sess=null;
   if(closingActive){
     $('out').textContent='';
     resetGuide();
@@ -640,7 +621,7 @@ function close(i){
     $('stdin').value=tab().stdin;
     panel('out');
     if(tab().guideData)mountGuide(tab().guideData,false);else resetGuide(true);
-    syncSessionUI();
+    syncSession();
   }
   refresh();save();
 }
@@ -670,20 +651,22 @@ function openPage(h){
 const WANDBOX='https://wandbox.org/api/';
 const JUDGE0='https://ce.judge0.com/submissions';
 const JUDGE0_ID={c:50,cpp:54};
-const HEDGE_MS=1000;
+const HEDGE_MS=1200;
+/* stable GCC releases used until Wandbox's own compiler list has loaded (no slow nightly head builds) */
+const FAST_DEFAULT={c:['gcc-13.2.0-c','gcc-12.3.0-c'],cpp:['gcc-13.2.0','gcc-12.3.0']};
 const MAX_OUTPUT=200000;
-const FALLBACK_CC={c:['gcc-13.2.0-c','gcc-12.3.0-c','gcc-head-c'],cpp:['gcc-13.2.0','gcc-12.3.0','gcc-head']};
 
-let list=null,ctl=null,activeJobDoc=null,sess=null,sessSeq=0;
+let list=null,ctl=null,activeJobDoc=null,sess=null;
 try{const s=JSON.parse(localStorage.getItem('cd-compilers'));if(s&&Date.now()-s.time<864e5&&Array.isArray(s.list))list=s.list}catch(e){}
 
 const ver=n=>{const p=(n.match(/\d+(\.\d+)*/)||['0'])[0].split('.');return (+p[0]||0)*1e6+(+p[1]||0)*1e3+(+p[2]||0)};
-const rank=x=>(/(?:head|snapshot|rc|alpha|beta)/i.test(x.name)?0:1e13)+(/^gcc/.test(x.name)?1e12:0)+ver(x.name);
+/* stable gcc releases first, other stable compilers next, nightly head/trunk builds last */
+const rank=x=>(/head|trunk|nightly|snapshot/i.test(x.name)?0:1e13)+(/^gcc/.test(x.name)?1e12:0)+ver(x.name);
 const found=w=>(list||[]).filter(x=>x.language===w).sort((a,b)=>rank(b)-rank(a));
 
 const listReady=(async()=>{
   if(list)return;
-  const c=new AbortController(),to=setTimeout(()=>c.abort(),5000);
+  const c=new AbortController(),to=setTimeout(()=>c.abort(),6000);
   try{
     const r=await fetch(WANDBOX+'list.json',{signal:c.signal});
     if(!r.ok)return;
@@ -711,7 +694,12 @@ async function viaWandbox(compiler,job,signal){
   const exit=d.status==null||d.status===''?null:String(d.status);
   if(!output&&INFRA_RX.test(log+'\n'+(d.signal||'')))throw Error('Compiler sandbox failed to start.');
   if(exit===null&&!d.signal&&!log&&!output)throw Error('Compiler returned an empty reply.');
-  const failed=!output&&!d.signal&&exit!=='0'&&!INFRA_RX.test(log)&&(BUILD_FAIL_RX.test(log)||!!log.trim());
+  /* No program output, no runtime signal, a non-zero status and a non-empty compiler log means the build failed,
+     whatever the message looks like. The one exception is a program that really ran and only left warnings
+     in the log (for example a silent program that returns 1): that is a run result, not a build failure. */
+  const ran=d.program_message!=null||d.program_output!=null||d.program_error!=null;
+  const warnOnly=ran&&/\bwarning:/i.test(log)&&!/\berror\b|\bfatal\b/i.test(log);
+  const failed=!output&&!d.signal&&exit!=='0'&&!!log.trim()&&!warnOnly;
   const sig=d.signal==='Killed'?'Killed (time or memory limit exceeded, check for an infinite loop)':(d.signal||'');
   return {failed,log,output,exit,signal:sig,engine:compiler};
 }
@@ -732,13 +720,11 @@ async function viaJudge0(job,signal){
   if(!id||id<3||id>12)throw Error('Backup compiler could not run the program.');
   const failed=id===6;
   const output=failed?'':fromB64(d.stdout)+fromB64(d.stderr);
-  const log=fromB64(d.compile_output);
   const SIG={4:'Illegal instruction',6:'Aborted',8:'Floating point exception',9:'Killed',11:'Segmentation fault',24:'CPU time limit exceeded',25:'File size limit exceeded'};
   const NAMED={5:'Time limit exceeded',7:'Segmentation fault',8:'File size limit exceeded',9:'Floating point exception',10:'Aborted'};
   const signalText=d.exit_signal?(SIG[d.exit_signal]||'Signal '+d.exit_signal):(NAMED[id]||'');
-  if(!output&&INFRA_RX.test(log+'\n'+signalText))throw Error('Backup compiler sandbox failed to start.');
   const exit=failed?null:String(d.exit_code!=null?d.exit_code:(id===3?0:1));
-  return {failed,log,output,exit,signal:signalText,engine:'Judge0 backup (GCC 9)'};
+  return {failed,log:fromB64(d.compile_output),output,exit,signal:signalText,engine:'Judge0 backup (GCC 9)'};
 }
 
 function sleep(ms,signal){
@@ -800,37 +786,30 @@ function buildFlags(k,userFlags){
 function compileRaw(job,signal){
   const language=job.lang==='c'?'C':'C++';
   const names=found(language).map(x=>x.name);
-  const fb=FALLBACK_CC[job.lang]||FALLBACK_CC.cpp;
-  const pool=names.length?names:fb;
-  const latest=pool[0];
-  const second=pool[1]||(fb.find(n=>n!==latest)||'');
-  const third=!names.length&&fb[2]&&fb[2]!==latest&&fb[2]!==second?fb[2]:'';
+  const fb=FAST_DEFAULT[job.lang]||FAST_DEFAULT.cpp;
+  const latest=names[0]||fb[0];
+  const second=names[1]||fb[1];
   const wandbox=(name,ms=12000)=>({timeout:ms,run:s=>viaWandbox(name,job,s)});
-  /* a compiler picked by hand is never swapped for another one */
-  if(job.compiler)return race([wandbox(job.compiler,15000)],signal,1e9);
+  /* a compiler picked by hand is never swapped for another one, and is asked exactly once */
+  if(job.compiler)return race([wandbox(job.compiler,15000)],signal,HEDGE_MS);
   const attempts=[wandbox(latest),{timeout:12000,weak:true,run:s=>viaJudge0(job,s)}];
-  if(second&&second!==latest)attempts.push(wandbox(second));
-  if(third)attempts.push(wandbox(third));
+  if(second!==latest)attempts.push(wandbox(second));
+  /* before Wandbox's own list has loaded the stable names above are a best guess: keep the nightly build as the last resort */
+  if(!names.length)attempts.push(wandbox(job.lang==='c'?'gcc-head-c':'gcc-head'));
   return race(attempts,signal,HEDGE_MS);
 }
 
-/* in-memory result cache: identical language + compiler + flags + code + input returns at once */
+/* in-memory result cache: identical language + compiler + flags + code + input returns at once.
+   Only complete, trustworthy answers are stored: never a network or server error (those reject), a sandbox
+   failure, a timeout/kill, or an empty build failure. Interactive step runs carry their own marker. */
 const RCACHE=new Map();
-function isCacheableResult(r){
-  if(!r)return false;
-  if(/Killed|time|limit|aborted|unavailable/i.test(r.signal||''))return false;
-  if(INFRA_RX.test((r.log||'')+'\n'+(r.signal||'')))return false;
-  if(r.failed&&!r.log&&!r.output)return false;
-  if(r.exit==null&&!r.signal&&!r.log&&!r.output)return false;
-  return true;
-}
+const cacheable=r=>!!r&&r.exit!==undefined&&!INFRA_RX.test((r.log||'')+'\n'+(r.signal||''))&&!/Killed|time|limit/i.test(r.signal||'')&&!(r.failed&&!(r.log||'').trim());
 function compile(job,signal){
-  const scope=job.cacheTag||'batch';
-  const key=[scope,job.lang,job.compiler,job.flags.join(' '),job.stdin,job.send||job.code].join('\u0001');
+  const key=[job.step?'S':'R',job.lang,job.compiler,job.flags.join(' '),job.stdin,job.send||job.code].join('\u0001');
   const hit=RCACHE.get(key);
   if(hit)return Promise.resolve({...hit});
   return compileRaw(job,signal).then(r=>{
-    if(isCacheableResult(r)){RCACHE.set(key,{...r});if(RCACHE.size>80)RCACHE.delete(RCACHE.keys().next().value)}
+    if(cacheable(r)){RCACHE.set(key,{...r});if(RCACHE.size>80)RCACHE.delete(RCACHE.keys().next().value)}
     return r;
   });
 }
@@ -905,7 +884,7 @@ const STD_HEADERS={
   accumulate:'<numeric>',iota:'<numeric>',partial_sum:'<numeric>',gcd:'<numeric>',lcm:'<numeric>',inner_product:'<numeric>',adjacent_difference:'<numeric>',
   bitset:'<bitset>'
 };
-const CPP_STD_NAMES=new Set(['setw','setprecision','setfill','setbase','fixed','stringstream','istringstream','ostringstream','ifstream','ofstream','fstream','accumulate','iota','partial_sum','gcd','lcm','inner_product','adjacent_difference','bitset','cout','cin','cerr','clog','endl','vector','string','getline','to_string','stoi','stoll','stod','sort','reverse','max','min','swap','find','count','binary_search','lower_bound','upper_bound','next_permutation','fill','pair','make_pair','move','map','unordered_map','set','unordered_set','queue','priority_queue','stack','deque']);
+const CPP_STD_NAMES=new Set(['array','list','tuple','make_tuple','unique_ptr','shared_ptr','weak_ptr','make_unique','make_shared','function','thread','mutex','optional','string_view','multimap','multiset','forward_list','istream','ostream','boolalpha','noskipws','nullopt','setw','setprecision','setfill','setbase','fixed','stringstream','istringstream','ostringstream','ifstream','ofstream','fstream','accumulate','iota','partial_sum','gcd','lcm','inner_product','adjacent_difference','bitset','cout','cin','cerr','clog','endl','vector','string','getline','to_string','stoi','stoll','stod','sort','reverse','max','min','swap','find','count','binary_search','lower_bound','upper_bound','next_permutation','fill','pair','make_pair','move','map','unordered_map','set','unordered_set','queue','priority_queue','stack','deque']);
 
 function typeToFmt(rawType,isScanf){
   const t=rawType.replace(/\b(?:const|volatile|restrict)\b/g,'').replace(/\s+/g,' ').trim();
@@ -1526,7 +1505,7 @@ function humanizeBase(d,lines,lang,lex){
   /* 4. printf / scanf format specifier mismatch & missing & in scanf */
   else if((m=cleanMsg.match(/format ['"](%[^'"]+)['"] expects argument of type ['"]([^'"]+)['"], but argument (\d+) has type ['"]([^'"]+)['"]/))){
     const [,spec,expType,argNum,actType]=m;
-    const callAtCol=gCallInfo(curSrc,lex&&d.line>=1?lex.strippedLines[d.line-1]:null,{col:(d.col||1)-1});
+    const callAtCol=(gCallAt(lines,lex?lex.strippedLines:null,d.line,(d.col||1)-1)||{}).ci||null;
     const isScanf=callAtCol?/scanf$/.test(callAtCol.fn):/\b[fs]?scanf\s*\(/.test(curSrc);
     const missingAmp=isScanf&&/\*/.test(expType)&&!/\*/.test(actType);
     const extraAmp=!isScanf&&callAtCol&&/\*/.test(actType)&&!/\*/.test(expType)&&/^\s*&(?!&)/.test(callAtCol.rawArgs[+argNum-1]||'');
@@ -1828,6 +1807,31 @@ function gCallInfo(rawLine,strippedLine,opts){
     return best;
   }
   return pool[0];
+}
+/* Finds the printf/scanf call around line T, column col. A call may start on an earlier line and continue over
+   several lines, so the lines are joined; `at(offset)` converts an offset in the call text back to {ln,col}. */
+function gCallAt(lines,sLines,T,col,family){
+  const raw=lines[T-1]||'',st=(sLines&&sLines[T-1]!=null)?sLines[T-1]:raw;
+  const one=gCallInfo(raw,st,{col,family});
+  const single=o=>({ln:T,col:o});
+  if(one&&(typeof col!=='number'||col<0||(col>=one.callStart&&col<=one.end)))return {ci:one,at:single,line:T};
+  const RX=/\b(?:printf|fprintf|sprintf|snprintf|scanf|fscanf|sscanf)\s*\(/;
+  for(let s0=T;s0>=Math.max(1,T-8);s0--){
+    const probe=(sLines&&sLines[s0-1]!=null)?sLines[s0-1]:(lines[s0-1]||'');
+    if(!RX.test(probe))continue;
+    const e0=Math.min(lines.length,T+8),starts=[];
+    let o=0;
+    for(let i=s0;i<=e0;i++){starts.push(o);o+=(lines[i-1]||'').length+1}
+    const rawJ=lines.slice(s0-1,e0).join('\n');
+    const stJ=(sLines?sLines.slice(s0-1,e0):lines.slice(s0-1,e0)).join('\n');
+    const off=starts[T-s0]+Math.max(0,col||0);
+    const ci=gCallInfo(rawJ,stJ,{col:off,family});
+    if(ci&&off>=ci.callStart&&off<=ci.end){
+      const at=x=>{let k=starts.length-1;while(k>0&&starts[k]>x)k--;return {ln:s0+k,col:x-starts[k]}};
+      return {ci,at,line:s0};
+    }
+  }
+  return one?{ci:one,at:single,line:T}:null;
 }
 const gSpecs=fmt=>[...fmt.matchAll(G_SPEC)].map(m=>m[0]).filter(x=>x!=='%%');
 function gFixAssign(line,preferredCol){
@@ -2150,6 +2154,15 @@ function enrichBase(c,d,lines,lang,code,lex){
       c.confidence='high';
       const span=gFindCodeIdentSpan(line,id,(c.targetCol||1)-1,{noQualify:true});
       if(span)addSpanFix('Qualify with std:: ('+id+' → std::'+id+')',span.startCol,span.startCol,'std::',T);
+      /* one-click alternative: a single using-directive right after the #include lines */
+      if(lang==='cpp'&&!/^\s*using\s+namespace\s+std\s*;/m.test(gStrip(code,lex))){
+        let lastInc=0;
+        lines.forEach((l,i)=>{if(/^\s*#\s*include\b/.test(l))lastInc=i+1});
+        if(lastInc&&lastInc+1<=lines.length){
+          addInsertLine('Add using namespace std; below your #include lines',lastInc+1,'using namespace std;');
+          c.fixes[c.fixes.length-1].alt=true;
+        }
+      }
       c.steps=['Add <code>std::</code> right before <code>'+escapeHtml(id)+'</code> on <strong>line '+T+'</strong> (e.g. <code>std::'+escapeHtml(id)+'</code>).','Or add <code>using namespace std;</code> near the top of your file after your <code>#include</code> directives.','Press Run again.'];
       c.learn='C++ standard library names live in the <code>std</code> namespace. Even when '+(hdr?gC(hdr)+' is':'the header is')+' included, you must write <code>std::'+escapeHtml(id)+'</code> or <code>using namespace std;</code>.';
     }else{
@@ -2188,17 +2201,20 @@ function enrichBase(c,d,lines,lang,code,lex){
   else if((m=msg.match(/format ['"](%[^'"]+)['"] expects argument of type ['"]([^'"]+)['"], but argument (\d+) has type ['"]([^'"]+)['"]/))){
     c.category='Format';c.confidence='high';
     const [,spec,expType,argNum,actType]=m;
-    const callGuess=gCallInfo(line,sLine,{col:(c.targetCol||1)-1});
+    const sAll=lex?lex.strippedLines:null,colHint=(c.targetCol||1)-1;
+    const callGuess=(gCallAt(lines,sAll,T,colHint)||{}).ci||null;
     const isScanf=callGuess?/scanf$/.test(callGuess.fn):/\b[fs]?scanf\s*\(/.test(sLine);
-    const ci=gCallInfo(line,sLine,{col:(c.targetCol||1)-1,family:isScanf?'scanf':'printf'});
+    const callAt=gCallAt(lines,sAll,T,colHint,isScanf?'scanf':'printf');
+    const ci=callAt?callAt.ci:null;
+    const locate=callAt?callAt.at:(o=>({ln:T,col:o}));
     const missingAmp=isScanf&&/\*/.test(expType)&&!/\*/.test(actType);
     const extraAmp=!isScanf&&ci&&ci.fi>=0&&/\*/.test(actType)&&!/\*/.test(expType)&&/^\s*&(?!&)/.test(ci.rawArgs[+argNum-1]||'');
     if(ci&&ci.fi>=0){
       if(extraAmp){
         const idx=+argNum-1,rawArg=ci.rawArgs[idx];
         if(ci.argOffsets[idx]){
-          const at=ci.argOffsets[idx].start+(rawArg.match(/^\s*/)||[''])[0].length;
-          addSpanFix('Remove &',at,at+1,'',T);
+          const pos=locate(ci.argOffsets[idx].start+(rawArg.match(/^\s*/)||[''])[0].length);
+          addSpanFix('Remove &',pos.col,pos.col+1,'',pos.ln);
         }
         c.learn='<code>printf</code> only reads the value, so it takes <code>x</code>, not <code>&amp;x</code>. Only <code>scanf</code> needs the address, because it stores the input <em>into</em> the variable.';
       }else if(missingAmp){
@@ -2207,8 +2223,8 @@ function enrichBase(c,d,lines,lang,code,lex){
           const rawArg=ci.rawArgs[idx],trimmedArg=rawArg.trim();
           if(trimmedArg&&!/^[&*]/.test(trimmedArg)){
             const leadWs=(rawArg.match(/^\s*/)||[''])[0].length;
-            const insCol=ci.argOffsets[idx].start+leadWs;
-            addSpanFix('Add & before variable #'+(idx-ci.fi),insCol,insCol,'&',T);
+            const pos=locate(ci.argOffsets[idx].start+leadWs);
+            addSpanFix('Add & before variable #'+(idx-ci.fi),pos.col,pos.col,'&',pos.ln);
           }
         }
         c.learn='<code>scanf</code> stores the input <em>into your variable</em>, so it needs the variable’s address (<code>&amp;x</code>). <code>printf</code> only reads the value, so it does not.';
@@ -2225,7 +2241,7 @@ function enrichBase(c,d,lines,lang,code,lex){
               break;
             }
           }
-          if(specStart>=0)addSpanFix('Use '+right+' instead of '+spec,specStart,specEnd,right,T);
+          if(specStart>=0){const pos=locate(specStart);addSpanFix('Use '+right+' instead of '+spec,pos.col,pos.col+(specEnd-specStart),right,pos.ln)}
         }
         c.learn='Each <code>%</code> placeholder must match the type of its value: <code>%d</code> int, <code>%f</code> float/double (<code>%lf</code> for double in scanf), <code>%c</code> char, <code>%s</code> string, <code>%lld</code> long long.';
       }
@@ -2239,7 +2255,7 @@ function enrichBase(c,d,lines,lang,code,lex){
   /* 5. too many / too few format arguments */
   else if(/too (?:many|few) arguments for format/.test(msg)){
     c.category='Format';c.confidence='high';
-    const ci=gCallInfo(line,sLine,{col:(c.targetCol||1)-1});
+    const ci=(gCallAt(lines,lex?lex.strippedLines:null,T,(c.targetCol||1)-1)||{}).ci||null;
     if(ci&&ci.fi>=0){
       const specs=gSpecs(ci.fmt).length,vals=ci.args.length-ci.fi-1;
       c.insights.push('This call has <strong>'+specs+'</strong> placeholder'+(specs===1?'':'s')+' but <strong>'+vals+'</strong> value'+(vals===1?'':'s')+'.');
@@ -2535,7 +2551,7 @@ function gFrameHtml(c){
       t=escapeHtml(a)+'<span class="g-hl">'+escapeHtml(b)+'</span>'+escapeHtml(z);
     }else t=escapeHtml(r.text);
     if(r.hit&&c.ghost)t+='<span class="g-ghost" title="Missing here">'+escapeHtml(c.ghost)+'</span>';
-    return '<div class="g-r'+(r.hit?' hit':'')+(r.rep?' rep':'')+'"'+(r.rep?' title="The compiler reported the error on this line"':'')+'><span class="g-n">'+r.n+'</span><span class="g-t">'+(t||' ')+'</span></div>';
+    return '<div class="g-r'+(r.hit?' hit':'')+(r.rep?' rep':'')+'" data-ln="'+r.n+'" title="'+(r.rep?'The compiler reported the error on this line. ':'')+'Click to jump to line '+r.n+'"><span class="g-n">'+r.n+'</span><span class="g-t">'+(t||' ')+'</span></div>';
   });
   return '<div class="g-frame" role="group" aria-label="Code around the problem">'+rows.join('')+'</div>';
 }
@@ -2559,6 +2575,129 @@ function gDiffHtml(f){
 
 /* ----- structured patch model & conflict-free editor patcher ----- */
 let gApplyingPatch=false;
+
+/* a card counts as fixed when all its main fixes are applied, or its one-click alternative was applied */
+function gCardDone(c){
+  const live=c.fixes.filter(f=>!f.stale);
+  if(!live.length)return false;
+  if(live.some(f=>f.alt&&f.done))return true;
+  const main=live.filter(f=>!f.alt);
+  return (main.length?main:live).every(f=>f.done);
+}
+
+/* ---- keeping fixes anchored while the user edits (typing, paste, delete, undo, redo) ----
+   A change is described by CodeMirror as: old range from..to replaced by text[]. Every card line and every fix
+   is moved through that change exactly. A fix whose text was destroyed is hidden (stale) instead of pointing at
+   the wrong place, and it comes back by itself when the text returns (for example after Ctrl+Z). */
+function gMapLine(L,ch){
+  if(!L)return L;
+  const a=ch.from.line+1,b=ch.to.line+1,n=ch.text.length,delta=(n-1)-(b-a);
+  if(L<a)return L;
+  if(L>b)return L+delta;
+  if(a===b&&n===1)return L;
+  if(a===b)return ch.from.ch===0?a+n-1:a;      /* a line split in two: the head stays, or moves down when the cut is at column 0 */
+  if(L===b)return a+n-1;                        /* the tail of the last touched line lives on the last new line */
+  return a;
+}
+const G_USING_STD=/^\s*using\s+namespace\s+std\s*;/m;
+function gTrackEdit(gd,ch){
+  const live=gd.doc.getValue().split('\n'),liveCode=live.join('\n');
+  const a=ch.from.line+1,b=ch.to.line+1,n=ch.text.length,single=a===b&&n===1;
+  const fromCh=ch.from.ch,toCh=ch.to.ch,ins=ch.text;
+  const tailCol=col=>(n===1?fromCh+ins[0].length:ins[n-1].length)+(col-toCh);
+  for(const c of gd.cards){
+    const touched=c.targetLine>=a&&c.targetLine<=b;
+    c.targetLine=gMapLine(c.targetLine,ch);c.reportedLine=gMapLine(c.reportedLine,ch);
+    c.related.forEach(r=>{r.line=gMapLine(r.line,ch)});
+    if(touched)c.mark=null;
+    for(const f of c.fixes){
+      if(f.type==='insert-top'){
+        const has=gHasHeader(liveCode,f.header||f.replacement,gd.lang);
+        f.done=has;f.stale=false;continue;
+      }
+      if(!f.line)continue;
+      const old=f.line;
+      if(!f.stale){
+        if(f.type==='replace-span'){
+          const w=f.done?f.replacement.length:(f.endCol-f.startCol);   /* applied fixes occupy the replacement text */
+          let dead=false;
+          if(old>=a&&old<=b){
+            if(single){
+              if(f.startCol+w<=fromCh||(w===0&&f.startCol<=fromCh)){}
+              else if(f.startCol>=toCh){const d=ins[0].length-(toCh-fromCh);f.startCol+=d;f.endCol+=d}
+              else dead=true;
+            }else if(old===a&&f.startCol+w<=fromCh){}
+            else if(old===b&&f.startCol>=toCh){const sc=tailCol(f.startCol),ec=sc+(f.endCol-f.startCol);f.startCol=sc;f.endCol=ec}
+            else dead=true;
+          }
+          f.line=gMapLine(old,ch);
+          if(dead){f.stale=true;f.done=false}
+        }else f.line=gMapLine(old,ch);
+      }else f.line=gMapLine(old,ch);
+    }
+  }
+  /* validate and re-anchor against the live text */
+  for(const c of gd.cards){
+    for(const f of c.fixes){
+      if(f.type==='insert-top')continue;
+      const at=n=>n>=1&&n<=live.length?live[n-1]:null;
+      /* strict = used while searching for a new home: the whole line must be the one the fix was made for */
+      const fits=(g,ln,strict)=>{
+        const t=at(ln);if(t==null)return false;
+        if(g.type==='replace-span')return g.endCol<=t.length&&t.slice(g.startCol,g.endCol)===g.expectedSpan&&(!strict||!g.expectedLine||t===g.expectedLine);
+        if(g.type==='delete-line')return t===g.expectedLine;
+        return true;
+      };
+      if(f.done){
+        const t=at(f.line);let applied=false;
+        if(t!=null){
+          if(f.alt)applied=G_USING_STD.test(liveCode);
+          else if(f.type==='replace-span')applied=t.slice(f.startCol,f.startCol+f.replacement.length)===f.replacement&&(f.replacement.length>0||gSpanAlreadyApplied(t,f));
+          else if(f.type==='insert-line'){const it=f.replacement.trim();applied=(f.line>1?live[f.line-2].trim():'')===it||t.trim()===it}
+          else if(f.type==='delete-line')applied=t!==f.expectedLine;
+        }
+        if(!applied){f.done=false;f.stale=!fits(f,f.line)&&f.type!=='insert-line'}
+        if(f.done)continue;
+      }
+      if(f.alt&&G_USING_STD.test(liveCode)){f.done=true;f.stale=false;continue}
+      /* the user typed the fix by hand */
+      if(!f.stale&&f.type==='replace-span'&&f.replacement.length>0&&f.expectedSpan!==f.replacement){
+        const t=at(f.line);
+        if(t!=null&&t.slice(f.startCol,f.startCol+f.replacement.length)===f.replacement&&(f.endCol>f.startCol||t.length>=f.startCol+f.replacement.length)){
+          f.done=true;continue;
+        }
+      }
+      /* not applied yet: the fix must still describe the text that is really there.
+         A fix that was hidden (its text was destroyed) only comes back when its whole original line is back. */
+      let ok=fits(f,f.line,f.stale);
+      if(!ok){
+        let best=-1,bd=1e9;
+        if(f.type==='insert-line'){
+          best=Math.min(Math.max(1,f.line),live.length);bd=0;
+        }else{
+          for(let ln=1;ln<=live.length;ln++){
+            const d=Math.abs(ln-f.line);
+            if(d<bd&&fits(f,ln,true)&&(f.expectedLine||f.expectedSpan)){best=ln;bd=d}
+          }
+        }
+        if(best>0){f.line=best;ok=true}
+      }
+      f.stale=!ok;
+      if(ok){
+        if(f.type==='insert-line'||f.type==='replace-span')f.expectedLine=at(f.line);
+        gComputePatchPreview(f,live);
+      }
+    }
+    c.applied=gCardDone(c);
+  }
+  gd.applied=gd.cards.reduce((sum,card)=>sum+card.fixes.filter(x=>x.done&&!x.stale).length,0);
+  gRefreshCtx(gd);
+}
+let gRemountTimer=null;
+function gRemountSoon(gd){
+  clearTimeout(gRemountTimer);
+  gRemountTimer=setTimeout(()=>{const t=tab();if(t&&t.guideData===gd)mountGuide(gd,false)},40);
+}
 
 function gComputePatchPreview(f,lines){
   if(f.done)return f;
@@ -2716,7 +2855,9 @@ function gRebaseAfterEdit(data,info){
   for(const card of data.cards){
     for(const fix of card.fixes){
       if(!fix.done){
-        if(fix.type==='insert-top'&&gHasHeader(liveCode,fix.header||fix.replacement,data.lang))fix.done=true;
+        if(fix.stale)continue;
+        if(fix.alt&&G_USING_STD.test(liveCode))fix.done=true;
+        else if(fix.type==='insert-top'&&gHasHeader(liveCode,fix.header||fix.replacement,data.lang))fix.done=true;
         else if(fix.type==='insert-line'&&fix.line>=1&&fix.line<=liveLines.length){
           const prevTxt=fix.line>1?liveLines[fix.line-2].trim():'';
           const curTxt=liveLines[fix.line-1].trim();
@@ -2726,9 +2867,9 @@ function gRebaseAfterEdit(data,info){
       }
       gComputePatchPreview(fix,liveLines);
     }
-    card.applied=card.fixes.length>0&&card.fixes.every(x=>x.done);
+    card.applied=gCardDone(card);
   }
-  data.applied=data.cards.reduce((sum,card)=>sum+card.fixes.filter(x=>x.done).length,0);
+  data.applied=data.cards.reduce((sum,card)=>sum+card.fixes.filter(x=>x.done&&!x.stale).length,0);
   gRefreshCtx(data);
 }
 
@@ -2795,7 +2936,7 @@ function gAllFixes(data,safeOnly){
   for(const c of data.cards){
     if(c.cascade)continue;
     for(const f of c.fixes){
-      if(f.done||f.applying||(safeOnly&&c.confidence==='low'))continue;
+      if(f.done||f.applying||f.alt||f.stale||(safeOnly&&c.confidence==='low'))continue;
       const k=f.key||(f.type+'|'+(f.line||0)+'|'+f.startCol+'|'+f.endCol+'|'+f.replacement);
       if(seen.has(k))continue;
       seen.add(k);
@@ -2932,14 +3073,14 @@ function gReport(data){
     if(c.codeLine&&c.codeLine.trim())L.push('    Code: '+c.codeLine.trim());
     L.push('    What happened: '+gPlain(c.why));
     L.push('    How to fix: '+gPlain(c.fix));
-    c.fixes.forEach(f=>L.push('    Suggested: '+f.after.trim()));
+    c.fixes.filter(f=>!f.stale).forEach(f=>L.push('    Suggested: '+f.after.trim()));
     L.push('    Compiler: '+c.raw);
   });
   return L.join('\n');
 }
 
 function gCardEl(data,c,i){
-  const isWarn=c.severity==='warning',fixDone=c.fixes.length>0&&c.fixes.every(f=>f.done);
+  const isWarn=c.severity==='warning',fixDone=gCardDone(c);
   const art=gEl('article','g-card'+(isWarn?' sev-warn':'')+(c.cascade?' is-cascade':'')+(fixDone?' is-applied':''));
   art.id='g-c-'+i;
   const head=gEl('button','g-card-h');
@@ -2977,12 +3118,19 @@ function gCardEl(data,c,i){
     const frame=gFrameHtml(c);if(frame)preParts.push(frame);
     if(c.insights.length)preParts.push('<ul class="g-ins">'+c.insights.map(t=>'<li>'+gSafe(t)+'</li>').join('')+'</ul>');
     body.innerHTML=preParts.join('');
+    /* clicking a line (or its number) in the preview jumps to that line in the editor */
+    body.querySelectorAll('.g-frame').forEach(fr=>fr.addEventListener('click',e=>{
+      const row=e.target.closest('.g-r[data-ln]');
+      if(!row||(!e.target.closest('.g-n')&&String(getSelection())))return;
+      const ln=+row.dataset.ln;
+      jumpToCode(data.doc,ln,ln===c.targetLine?c.targetCol:1,isWarn);
+    }));
     body.append(makeDrawer('What happened',c.why,'whyOpen'));
     const postParts=[];
     if(c.fix)postParts.push('<div class="g-quick"><strong>Quick fix:</strong> '+gSafe(c.fix)+'</div>');
     if(c.steps.length)postParts.push('<div class="g-s"><div class="g-s-h">Step by step</div><ol class="g-steps">'+c.steps.map(t=>'<li><span>'+gSafe(t)+'</span></li>').join('')+'</ol></div>');
     if(postParts.length)body.insertAdjacentHTML('beforeend',postParts.join(''));
-    c.fixes.forEach(f=>{
+    c.fixes.filter(f=>!f.stale).forEach(f=>{
       const box=gEl('div','g-fix');
       const h=gEl('div','g-fix-h','<span>'+G_ICON.wand.replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px;margin-right:6px"')+escapeHtml(f.label)+'</span>');
       const ap=gEl('button','g-btn pri sm',f.done?'Applied ✓':'Apply fix');ap.type='button';ap.disabled=!!(f.done||f.applying);
@@ -3080,7 +3228,7 @@ function mountGuide(data,pulse){
     const ol=gEl('ol','g-plan');
     data.plan.forEach(p=>{
       const c=cards[p.idx];if(!c)return;
-      const done=c.fixes.length>0&&c.fixes.every(f=>f.done);
+      const done=gCardDone(c);
       const li=document.createElement('li'),b=document.createElement('button');b.type='button';if(done)b.className='done';
       b.innerHTML='<span>'+escapeHtml(p.text)+'</span><b>'+(c.targetLine?'L'+c.targetLine:'')+'</b>';
       b.onclick=()=>{
@@ -3138,8 +3286,12 @@ function mountGuide(data,pulse){
   $('guide').replaceChildren(wrap);
   $('guide').scrollTop=scrollTop;
   const badge=$('gCount');
-  badge.textContent=String(errCount||warnCount);
-  badge.classList.toggle('is-warn',onlyWarn);
+  /* the badge counts what is still open: issues whose fix has been applied no longer count */
+  const openIn=(arr,sev)=>arr.filter(c=>c.severity===sev&&!gCardDone(c)).length;
+  const leftErr=openIn(rootErrCount?rootCards:cards,'error'),leftWarn=openIn(rootWarnCount?rootCards:cards,'warning');
+  const left=leftErr||leftWarn;
+  badge.textContent=left?String(left):((errCount||warnCount)?'✓':'0');
+  badge.classList.toggle('is-warn',onlyWarn||(!leftErr&&!!leftWarn));
   $('tGuide').hidden=false;
   if(pulse){
     $('tGuide').classList.remove('g-pulse');
@@ -3272,8 +3424,19 @@ function gExtraMatch(d,lines){
       fix:`Put <code>int</code> in front of <code>main</code> on <strong>Line ${f.n}</strong>.`,
       steps:['Go to <strong>line '+f.n+'</strong>.','Change <code>main(...)</code> to <code>int main(...)</code>.','Make sure it ends with <code>return 0;</code>.']};
   }
-  if(/expected .{0,3};/.test(msg)&&(f=scan(/\}\s*while\s*\(.*\)\s*(?:\/\/.*)?$/,T-2,T))){
-    const l=f.m[0],i=l.lastIndexOf(')')+1;
+  if(/expected .{0,3};/.test(msg)&&(f=scan(/\}\s*while\s*\(.*\)\s*(?:\/\/.*|\/\*.*\*\/\s*)?$/,T-2,T))){
+    /* the match index points at the "}" of the line: find the ")" that closes this while ( ... ) condition */
+    const l=lines[f.n-1],wAt=l.indexOf('while',f.m.index);
+    let i=-1,depth=0,q='';
+    for(let k=l.indexOf('(',wAt);k>=0&&k<l.length;k++){
+      const ch=l[k];
+      if(q){if(ch==='\\')k++;else if(ch===q)q='';continue}
+      if(ch==='"'||ch==="'"){q=ch;continue}
+      if(ch==='/'&&(l[k+1]==='/'||l[k+1]==='*'))break;
+      if(ch==='(')depth++;
+      else if(ch===')'){depth--;if(!depth){i=k+1;break}}
+    }
+    if(i<0)i=f.m.index+f.m[0].replace(/\s*(?:\/\/.*|\/\*.*\*\/\s*)?$/,'').length;
     return {n:f.n,start:i,end:i,replacement:';',label:'Add ; after while (...)',
       title:'Missing Semicolon After do-while',
       why:`A <code>do { ... } while (condition)</code> loop is a single statement, so it must end with a <code>;</code> after the closing parenthesis. Other loops do not need it, this one does.`,
@@ -3358,11 +3521,20 @@ function renderResult(r,job){
 }
 
 /* ===== Interactive console (terminal-style input) =====
-   Programs that read input run as a live session. Each step runs the real GCC build twice at the same time:
-   A = the lines typed so far, B = the same plus one extra line. If B prints something different, the program
-   was waiting for more input, and the point where the outputs split is exactly where the prompt stops.
-   Typed lines are echoed at that point, so the transcript looks like a normal terminal. Ctrl+D ends input. */
-function usesInput(code){let s=code;try{s=gStrip(code)}catch(e){}return /\b(?:scanf|vscanf|getchar|getchar_unlocked|gets|gets_s|getwchar|cin)\b/.test(s)||/\b(?:fgets|fgetc|getc|fread|fscanf|vfscanf|getline)\s*\([^;]*\bstdin\b/.test(s)}
+   Programs that read input run as a live session, like VS Code's integrated terminal. The program is built
+   with a small prologue (UNBUF) that makes stdout and the C++ streams unbuffered and replaces the standard
+   input reader: C stdio (scanf, fgets, getchar, fread, getline ...) and C++ std::cin (>>, getline, get, peek)
+   both read through it. As soon as the program wants more input than has been typed so far, the prologue
+   flushes everything printed up to that exact point, prints a hidden wait marker and stops. The page then
+   shows the printed text with an inline prompt. When the user presses Enter the line is added to the typed
+   input and the next step runs at once. Typed lines are echoed at the position where they were requested,
+   so the transcript looks like a normal terminal. "End input" (or Ctrl+D) closes stdin for good. */
+function usesInput(code){
+  let s=code;try{s=gStrip(code)}catch(e){}
+  return /\b(?:scanf|scanf_s|vscanf|getchar|getchar_unlocked|getc_unlocked|gets|gets_s|getwchar|cin|wcin)\b/.test(s)
+    ||/\bstdin\b/.test(s)
+    ||/\b(?:getline|getdelim)\s*\(/.test(s)&&/\bcin\b|\bstdin\b/.test(s);
+}
 function printOut(text,echo){
   text=String(text==null?'':text);
   const e=document.createElement('div');let i=0;
@@ -3376,78 +3548,103 @@ function printOut(text,echo){
   $('out').append(e);return e;
 }
 const echoList=s=>s.lines.map((t,j)=>s.cuts[j]==null?null:{pos:s.cuts[j],text:t+'\n'}).filter(Boolean).concat(s.eofAt!=null?[{pos:s.eofAt,text:'^D\n'}]:[]);
+/* the transcript so far, then the prompt right after the last printed character (like a terminal cursor) */
 function showWait(s,shown){
   const out=$('out');out.textContent='';
-  printOut(shown,echoList(s));
-  const row=document.createElement('div');row.className='cin';
-  row.innerHTML='<b>›</b><input autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type input and press Enter…" aria-label="Program input"><button class="g-btn sm" title="Send end-of-input (Ctrl+D)">End input</button>';
-  out.append(row);
+  const e=printOut(shown,echoList(s));
+  const row=document.createElement('span');row.className='cin';
+  const atLineStart=!shown||/\n$/.test(shown);
+  row.innerHTML=(atLineStart?'<b>›</b>':'')+'<input autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type here" aria-label="Program input"><button class="g-btn sm" title="Send end-of-input (Ctrl+D)">End input</button>';
+  e.append(row);
   const inp=row.querySelector('input');
   $('state').textContent='Waiting for input…';
-  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();feed(s,inp.value)}else if(e.ctrlKey&&e.key.toLowerCase()==='d'){e.preventDefault();feed(s,null)}};
-  inp.onpaste=e=>{const t=e.clipboardData&&e.clipboardData.getData('text');if(t&&/[\r\n]/.test(t)){e.preventDefault();feed(s,t.replace(/\r\n?/g,'\n').replace(/\n$/,''))}};
+  inp.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();feed(s,inp.value)}else if(ev.ctrlKey&&ev.key.toLowerCase()==='d'){ev.preventDefault();feed(s,null)}};
+  inp.oninput=()=>{inp.style.width=Math.max(10,inp.value.length+2)+'ch'};
+  inp.onpaste=ev=>{const t=ev.clipboardData&&ev.clipboardData.getData('text');if(t&&/[\r\n]/.test(t)){ev.preventDefault();feed(s,t.replace(/\r\n?/g,'\n').replace(/\n$/,''))}};
   row.querySelector('button').onclick=()=>feed(s,null);
   inp.focus();out.scrollTop=out.scrollHeight;
 }
-/* line numbers stay the same (#line 1); stdout is unbuffered so a prompt is never lost at end-of-input or a crash */
+/* GCC prints a source excerpt from the physical file; show the user's own line instead of the prologue text */
+function fixExcerpts(log,code){
+  if(!log)return log;
+  const L=code.split('\n');
+  const tabs=t=>{let o='';for(const ch of t)o+=ch==='\t'?' '.repeat(8-o.length%8):ch;return o};
+  return log.replace(/^(\s*)(\d+)( *\| ?)(.*)$/gm,(m,a,n,b)=>(+n>=1&&+n<=L.length)?a+n+b+tabs(L[n-1]):m);
+}
+/* Line numbers stay the same (#line 1). The wait marker and the "armed" marker are written to stderr. */
 const WAIT_MK='\x01CDWAIT\x01',ARM_MK='\x01CDARMED\x01';
 const UNBUF=hook=>[
   '#ifndef _GNU_SOURCE','#define _GNU_SOURCE','#endif',
   hook?'#define CD_WAIT 1':'',
-  '#include <stdio.h>','#include <unistd.h>',
+  '#include <stdio.h>',
+  /* the real libc entry points under private names, so user functions called read/write/pause never clash */
+  'extern ssize_t cd_read(int,void*,size_t) __asm__("read");',
+  'extern ssize_t cd_write(int,const void*,size_t) __asm__("write");',
+  'extern void cd_exit(int) __asm__("_exit") __attribute__((noreturn));',
   '__attribute__((constructor,unused)) static void cd_unbuf(void){setvbuf(stdout,0,_IONBF,0);}',
-  '#ifdef __cplusplus','#include <iostream>',
+  '#ifdef __cplusplus',
+  '#include <iostream>','#include <streambuf>',
   'static struct cd_ustream{cd_ustream(){std::cout<<std::unitbuf;std::cerr<<std::unitbuf;}} cd_ustream_ __attribute__((unused));',
+  /* ios::sync_with_stdio(false) would swap the stream buffers (and drop unitbuf and this hook), so it is kept on */
+  '#define sync_with_stdio(x) sync_with_stdio(true)',
+  /* std::cin reads through the same hooked C stdin, so operator>>, getline, get and peek all pause here too */
+  'struct cd_sbuf:std::streambuf{',
+  ' int_type underflow(){int c=fgetc(stdin);if(c==EOF)return traits_type::eof();ungetc(c,stdin);return traits_type::to_int_type((char)c);}',
+  ' int_type uflow(){int c=fgetc(stdin);return c==EOF?traits_type::eof():traits_type::to_int_type((char)c);}',
+  ' int_type pbackfail(int_type c){if(traits_type::eq_int_type(c,traits_type::eof()))return traits_type::not_eof(c);return ungetc((unsigned char)traits_type::to_char_type(c),stdin)==EOF?traits_type::eof():c;}',
+  '};',
   '#endif',
   '#if defined(CD_WAIT) && defined(__GLIBC__)',
-  '__attribute__((unused)) static ssize_t cd_rd(void*c,char*b,size_t n){(void)c;ssize_t r=read(0,b,n);if(r>0)return r;fflush(stdout);fflush(stderr);{static const char m[]="\\x01" "CDWAIT\\x01";(void)!write(2,m,sizeof m-1);}_exit(0);}',
-  '__attribute__((constructor,unused)) static void cd_hook(void){cookie_io_functions_t f={cd_rd,0,0,0};FILE*h=fopencookie(0,"r",f);if(h){static const char a[]="\\x01" "CDARMED\\x01";stdin=h;(void)!write(2,a,sizeof a-1);}}',
+  '__attribute__((unused)) static ssize_t cd_rd(void*c,char*b,size_t n){(void)c;ssize_t r=cd_read(0,b,n);if(r>0)return r;fflush(0);{static const char m[]="\\x01" "CDWAIT\\x01";(void)!cd_write(2,m,sizeof m-1);}cd_exit(0);}',
+  '__attribute__((constructor,unused)) static void cd_hook(void){cookie_io_functions_t f={cd_rd,0,0,0};FILE*h=fopencookie(0,"r",f);if(h){static const char a[]="\\x01" "CDARMED\\x01";stdin=h;',
+  '#ifdef __cplusplus',
+  'static cd_sbuf sb;std::ios_base::Init cd_i;std::cin.rdbuf(&sb);',
+  '#endif',
+  '(void)!cd_write(2,a,sizeof a-1);}}',
   '#endif',
   '#line 1',''].join('\n');
 async function advance(s,myCtl,t0){
   const stdin=s.lines.length?s.lines.join('\n')+'\n':'';
-  let src=s.job.code;try{src=gStrip(src)}catch(e){}
-  /* the hook replaces stdin, which std::cin does not use, so cin programs keep the two-run check */
-  const hook=!s.closed&&!/\bcin\b/.test(src);
-  const base={...s.job,stdin,send:UNBUF(hook)+s.job.code};
-  const quiet=e=>{if(e.name==='AbortError')throw e;return null};
-  const again=async f=>{try{return await f()}catch(e){if(e.name==='AbortError')throw e;await sleep(250,myCtl.signal);return f()}};
-  const probe=()=>compile({...base,stdin:stdin+'1\n2\n',send:UNBUF(false)+s.job.code},myCtl.signal);
-  const A=again(()=>compile(base,myCtl.signal));
-  const B=(s.closed||hook)?Promise.resolve(null):again(probe).catch(quiet);
-  let [a,b]=await Promise.all([A,B]);
+  const hook=!s.closed;
+  const base={...s.job,stdin,step:true,send:UNBUF(hook)+s.job.code};
+  const retry=async f=>{try{return await f()}catch(e){if(e.name==='AbortError')throw e;await sleep(250,myCtl.signal);return f()}};
+  let a=await retry(()=>compile(base,myCtl.signal));
   if(myCtl.signal.aborted)return;
   const armed=a.output.includes(ARM_MK);
-  a={...a,output:a.output.split(ARM_MK).join('')};
+  a={...a,output:a.output.split(ARM_MK).join(''),log:fixExcerpts(a.log,s.job.code)};
   const wi=a.output.indexOf(WAIT_MK);
   if(wi>=0)a.output=a.output.slice(0,wi);
-  /* hook not active (not glibc): fall back to the two-run check */
-  if(hook&&!armed&&wi<0&&!a.failed)b=await again(probe).catch(quiet);
-  if(myCtl.signal.aborted)return;
+  /* last resort, only when the runtime cannot arm the hook (not glibc): compare with a run that has extra input */
+  let b=null;
+  if(hook&&!armed&&wi<0&&!a.failed&&!a.signal){
+    b=await retry(()=>compile({...base,stdin:stdin+'1\n2\n',send:UNBUF(false)+s.job.code},myCtl.signal)).catch(e=>{if(e.name==='AbortError')throw e;return null});
+    if(myCtl.signal.aborted)return;
+  }
   a.ms=performance.now()-t0;
   if(ctl===myCtl){ctl=null;activeJobDoc=null;hideLoader()}
-  if(hook&&wi>=0&&!a.failed){
-    s.cuts[s.lines.length]=wi;s.shown=a.output;
-    showWait(s,s.shown);return;
+  const here=tab()&&tab().doc===s.doc;
+  const waiting=cut=>{
+    s.cuts[s.lines.length]=cut;s.shown=a.output.slice(0,cut);
+    /* on another tab nothing is drawn: show() redraws the prompt when this tab is opened again */
+    if(here)showWait(s,s.shown);
+  };
+  if(hook&&wi>=0&&!a.failed){waiting(a.output.length);return}
+  if(b&&!b.failed&&!a.failed&&!(b.output===a.output&&b.exit===a.exit&&b.signal===a.signal)){
+    let p=0;const n=Math.min(a.output.length,b.output.length);
+    while(p<n&&a.output.charCodeAt(p)===b.output.charCodeAt(p))p++;
+    waiting(p);return;
   }
-  const same=!b||b.failed||(b.output===a.output&&b.exit===a.exit&&b.signal===a.signal);
-  if(a.failed||s.closed||same){
-    if(s.closed&&s.eofAt==null)s.eofAt=Math.min(s.cuts[s.lines.length]==null?a.output.length:s.cuts[s.lines.length],a.output.length);
-    sess=null;renderResult(a,{...base,code:s.job.code,echo:echoList(s)});return;
-  }
-  let p=0;const n=Math.min(a.output.length,b.output.length);
-  while(p<n&&a.output.charCodeAt(p)===b.output.charCodeAt(p))p++;
-  s.cuts[s.lines.length]=p;
-  s.shown=a.output.slice(0,p);
-  showWait(s,s.shown);
+  if(s.closed&&s.eofAt==null)s.eofAt=Math.min(s.cuts[s.lines.length]==null?a.output.length:s.cuts[s.lines.length],a.output.length);
+  sess=null;renderResult(a,{...base,code:s.job.code,echo:echoList(s)});
 }
 function sessFail(my,e,job){
   if(ctl===my){ctl=null;activeJobDoc=null;hideLoader()}
   if(e.name==='AbortError'||my.signal.aborted)return;
+  sess=null;
   if(tab()&&tab().doc===job.doc){$('out').textContent='';print(e.message||'Could not reach the compiler service.','err');$('state').textContent='Error'}
 }
 async function feed(s,text){
-  if(sess!==s||!tab()||tab().doc!==s.doc)return;
+  if(sess!==s||ctl||!tab()||tab().doc!==s.doc)return;
   const row=$('out').querySelector('.cin');
   const at=s.cuts[s.lines.length];
   if(text===null){s.closed=true;s.eofAt=at}
@@ -3455,10 +3652,24 @@ async function feed(s,text){
     /* every pushed line shares the same echo position, so cuts and lines never drift apart */
     for(const t of text.replace(/\r\n?/g,'\n').split('\n')){if(at!=null)s.cuts[s.lines.length]=at;s.lines.push(t)}
   }
-  if(row){const sp=document.createElement('span');sp.className='cin-echo';sp.textContent='› '+(text===null?'^D':text.replace(/\n/g,' ↵ '));const run=document.createElement('span');run.className='cin-run';run.textContent='Running…';row.replaceChildren(sp,run)}
+  if(row){const sp=document.createElement('span');sp.className='cin-echo';sp.textContent=text===null?'^D':text.replace(/\n/g,' ↵ ');const run=document.createElement('span');run.className='cin-run';run.textContent='Running…';row.replaceChildren(sp,run)}
   const my=new AbortController();ctl=my;activeJobDoc=s.doc;
   $('run').hidden=true;$('stop').hidden=false;$('state').textContent='Running…';
   try{await advance(s,my,performance.now())}catch(e){sessFail(my,e,s.job)}
+}
+/* redraw the prompt (or the "Running…" state) of the session that belongs to the visible tab */
+function syncSession(){
+  let ss=null;try{ss=sess}catch(e){}
+  const d=tab();
+  if(!ss||!d||ss.doc!==d.doc){$('out').querySelector('.cin')?.remove();return}
+  if(ss.shown==null)return;
+  const busy=!!ctl&&activeJobDoc===d.doc;
+  showWait(ss,ss.shown);
+  if(busy){
+    const row=$('out').querySelector('.cin');
+    if(row){const run=document.createElement('span');run.className='cin-run';run.textContent='Running…';row.replaceChildren(run)}
+    $('run').hidden=true;$('stop').hidden=false;$('state').textContent='Running…';
+  }
 }
 
 /* ===== run ===== */
@@ -3563,6 +3774,8 @@ $('wipe').onclick=()=>{
   $('out').hidden?$('stdin').value='':$('out').textContent='';
 };
 $('tOut').onclick=()=>panel('out');$('tIn').onclick=()=>panel('in');$('tGuide').onclick=()=>panel('guide');
+/* clicking the console puts the cursor back in the input prompt, like a terminal */
+$('out').addEventListener('click',e=>{const i=$('out').querySelector('.cin input');if(i&&!e.target.closest('.go')&&!String(getSelection()))i.focus()});
 $('lang').onchange=e=>{tab().forced=e.target.value;refresh();save()};
 $('cc').onchange=e=>{try{localStorage.setItem('cd-cc-'+L[tab().lang][3],e.target.value)}catch(err){}};
 $('flags').onchange=()=>{try{localStorage.setItem('cd-flags',$('flags').value)}catch(e){}};
@@ -3620,79 +3833,10 @@ cm.on('cursorActivity',()=>{const c=cm.getCursor();$('pos').textContent='Ln '+(c
 cm.on('change',(_,ch)=>{
   const activeTab=tab();
   const gd=activeTab&&activeTab.guideData;
-  if(gd&&!gApplyingPatch&&ch){
-    const editStartLine=(ch.from&&typeof ch.from.line==='number')?(ch.from.line+1):1;
-    const editEndLine=(ch.to&&typeof ch.to.line==='number')?(ch.to.line+1):editStartLine;
-    const removedLines=Math.max(0,editEndLine-editStartLine);
-    const addedLines=Math.max(0,((ch.text&&ch.text.length)||1)-1);
-    const lineDelta=addedLines-removedLines;
-    const liveCode=gd.doc.getValue();
-    const liveLines=liveCode.split('\n');
-    let mutated=false;
-
-    if(lineDelta!==0){
-      const shiftFrom=(ch.from&&ch.from.ch===0)?editStartLine:(editStartLine+1);
-      gShift(gd,shiftFrom,lineDelta);
-      mutated=true;
-    }
-
-    const fromCh=(ch.from&&typeof ch.from.ch==='number')?ch.from.ch:0;
-    const toCh=(ch.to&&typeof ch.to.ch==='number')?ch.to.ch:fromCh;
-    for(const card of gd.cards){
-      for(const fix of card.fixes){
-        if(fix.type==='insert-top'){
-          const has=gHasHeader(liveCode,fix.header||fix.replacement,gd.lang);
-          if(fix.done!==has){fix.done=has;mutated=true}
-          continue;
-        }
-        if(fix.line>=1&&fix.line<=liveLines.length){
-          const liveLine=liveLines[fix.line-1];
-          const editTouchedFixLine=fix.line>=editStartLine&&fix.line<=(editStartLine+Math.max(removedLines,addedLines));
-          if(fix.type==='replace-span'){
-            if(fix.done){
-              const stillApplied=fix.startCol===fix.endCol
-                ?gSpanAlreadyApplied(liveLine,fix)
-                :liveLine.slice(fix.startCol,fix.startCol+fix.replacement.length)===fix.replacement;
-              if(!stillApplied){fix.done=false;mutated=true}
-            }else if(editTouchedFixLine&&lineDelta===0&&removedLines===0&&addedLines===0){
-              const insertedText=(ch.text&&ch.text[0])||'';
-              const colDelta=insertedText.length-(toCh-fromCh);
-              if(toCh<=fix.startCol){
-                fix.startCol+=colDelta;
-                fix.endCol+=colDelta;
-                fix.expectedLine=liveLine;
-                mutated=true;
-              }else if(fromCh>=fix.endCol){
-                fix.expectedLine=liveLine;
-                mutated=true;
-              }else if(liveLine.slice(fix.startCol,fix.endCol)!==fix.expectedSpan){
-                fix.expectedLine=liveLine;
-                mutated=true;
-              }
-            }else if(liveLine.slice(fix.startCol,fix.endCol)===fix.expectedSpan&&fix.expectedLine!==liveLine){
-              fix.expectedLine=liveLine;
-              mutated=true;
-            }
-          }else if(fix.type==='insert-line'){
-            const insTxt=fix.replacement.trim();
-            const prevTxt=fix.line>1?liveLines[fix.line-2].trim():'';
-            const curTxt=liveLine.trim();
-            const isApplied=prevTxt===insTxt||curTxt===insTxt;
-            if(fix.done!==isApplied){fix.done=isApplied;mutated=true}
-          }else if(fix.type==='delete-line'){
-            if(fix.done&&liveLine===fix.expectedSpan){fix.done=false;mutated=true}
-          }
-          if(!fix.done)gComputePatchPreview(fix,liveLines);
-        }
-      }
-      const allDone=card.fixes.length>0&&card.fixes.every(x=>x.done);
-      if(card.applied!==allDone){card.applied=allDone;mutated=true}
-    }
-    if(mutated){
-      gd.applied=gd.cards.reduce((sum,card)=>sum+card.fixes.filter(x=>x.done).length,0);
-      gRefreshCtx(gd);
-      if(!$('guide').hidden)mountGuide(gd,false);
-    }
+  if(gd&&!gApplyingPatch&&ch&&ch.from&&ch.to&&ch.text){
+    /* typing, paste, delete, undo and redo all arrive here as one exact change each */
+    gTrackEdit(gd,ch);
+    gRemountSoon(gd);
   }
   refresh();
   clearTimeout(timer);
